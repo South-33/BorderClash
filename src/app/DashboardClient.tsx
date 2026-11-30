@@ -1332,7 +1332,6 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
   const isSyncing = researchState?.status === 'syncing';
 
   // --- TIMELINE STATE AND LOGIC ---
-  const [selectedTimelineDate, setSelectedTimelineDate] = useState<string | null>(null);
   const selectedTimelineDateRef = useRef<string | null>(null);
   const [isScrollJump, setIsScrollJump] = useState(false);
   const [timelinePreloadTargetIndex, setTimelinePreloadTargetIndex] = useState<number | null>(null);
@@ -1348,6 +1347,8 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
   const timelineScrollRef = useRef<HTMLDivElement>(null);
   const timelineVirtualRowsRef = useRef<HTMLDivElement>(null);
   const datePickerRef = useRef<HTMLDivElement>(null);
+  const datePickerFollowFrameRef = useRef<number | null>(null);
+  const datePickerFollowTargetRef = useRef<number | null>(null);
   const scrollToDateRef = useRef<(date: string, behavior?: 'auto' | 'smooth', preloadAttempted?: boolean) => void>(() => {});
   const timelineGlideRef = useRef<{
     animation: Animation;
@@ -1382,6 +1383,76 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     }
   }, []);
 
+  const cancelDatePickerFollow = useCallback(() => {
+    if (datePickerFollowFrameRef.current !== null) {
+      cancelAnimationFrame(datePickerFollowFrameRef.current);
+      datePickerFollowFrameRef.current = null;
+    }
+    datePickerFollowTargetRef.current = null;
+  }, []);
+
+  const syncTimelineDateSelection = useCallback((date: string, behavior: 'auto' | 'smooth' = 'smooth') => {
+    selectedTimelineDateRef.current = date;
+
+    const picker = datePickerRef.current;
+    if (!picker) return;
+
+    const button = picker.querySelector<HTMLElement>(`[data-date="${date}"]`);
+    if (!button) return;
+
+    const previous = picker.querySelector<HTMLElement>('[data-selected="true"]');
+    if (previous !== button) {
+      previous?.removeAttribute('data-selected');
+      previous?.removeAttribute('aria-current');
+      button.dataset.selected = 'true';
+      button.setAttribute('aria-current', 'date');
+    }
+
+    const maxScrollLeft = Math.max(0, picker.scrollWidth - picker.clientWidth);
+    const targetScrollLeft = Math.max(
+      0,
+      Math.min(maxScrollLeft, button.offsetLeft + (button.offsetWidth / 2) - (picker.clientWidth / 2)),
+    );
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (behavior === 'auto' || reducedMotion) {
+      cancelDatePickerFollow();
+      picker.scrollLeft = targetScrollLeft;
+      return;
+    }
+
+    datePickerFollowTargetRef.current = targetScrollLeft;
+    if (datePickerFollowFrameRef.current !== null) return;
+
+    let previousFrameTime = performance.now();
+    const follow = (frameTime: number) => {
+      const livePicker = datePickerRef.current;
+      const target = datePickerFollowTargetRef.current;
+      if (!livePicker || target === null) {
+        datePickerFollowFrameRef.current = null;
+        return;
+      }
+
+      const delta = target - livePicker.scrollLeft;
+      if (Math.abs(delta) < 0.75) {
+        livePicker.scrollLeft = target;
+        datePickerFollowFrameRef.current = null;
+        datePickerFollowTargetRef.current = null;
+        return;
+      }
+
+      const elapsed = Math.min(64, Math.max(0, frameTime - previousFrameTime));
+      previousFrameTime = frameTime;
+      const blend = 1 - Math.exp(-elapsed / 55);
+      livePicker.scrollLeft += delta * blend;
+      datePickerFollowFrameRef.current = requestAnimationFrame(follow);
+    };
+
+    datePickerFollowFrameRef.current = requestAnimationFrame(follow);
+  }, [cancelDatePickerFollow]);
+
+  useEffect(() => () => cancelDatePickerFollow(), [cancelDatePickerFollow]);
+
   const handleLanguageChange = useCallback((nextLang: Lang) => {
     if (nextLang === activeLanguage) return;
 
@@ -1401,7 +1472,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     cancelTimelineGlide(true);
     requestedMinorEventsRef.current = value;
     if (value === showMinorEvents && !filterTransitionActiveRef.current) return;
-    filterToggleDateRef.current = selectedTimelineDate;
+    filterToggleDateRef.current = selectedTimelineDateRef.current;
     if (filterTransitionActiveRef.current) return;
 
     filterTransitionActiveRef.current = true;
@@ -1446,7 +1517,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       setIsFilterTransitioning(false);
       filterTransitionActiveRef.current = false;
     })();
-  }, [cancelTimelineGlide, showMinorEvents, selectedTimelineDate, timelineEvents]);
+  }, [cancelTimelineGlide, showMinorEvents, timelineEvents]);
 
   // Anti-Snapback Refs: Lock updates during programmatic scrolling
   const isProgrammaticScroll = useRef(false);
@@ -1495,18 +1566,13 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     return { timelineDates: dates, groupedEvents: groups, dateCounts: counts, totalEventsCount: total, filteredEventsCount: filtered };
   }, [timelineEvents, showMinorEvents]);
 
-  // Set default selected date to the last (newest) because users want the most recent info
+  // Seed the semantic selection once. Scroll-driven changes stay in the ref so
+  // crossing a date never re-renders the full dashboard tree.
   useEffect(() => {
-    if (!selectedTimelineDate && timelineDates.length > 0) {
-      const latestDate = timelineDates[timelineDates.length - 1];
-      selectedTimelineDateRef.current = latestDate;
-      setSelectedTimelineDate(latestDate);
+    if (!selectedTimelineDateRef.current && timelineDates.length > 0) {
+      selectedTimelineDateRef.current = timelineDates[timelineDates.length - 1];
     }
-  }, [timelineDates, selectedTimelineDate]);
-
-  useEffect(() => {
-    selectedTimelineDateRef.current = selectedTimelineDate;
-  }, [selectedTimelineDate]);
+  }, [timelineDates]);
 
   // Handle auto-scroll to latest date on initial load or view switch (ONLY ONCE)
   useEffect(() => {
@@ -1524,23 +1590,22 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     }
   }, [viewMode, timelineDates]);
 
-  // Auto-scroll date picker to show selected date
+  // Re-apply the current selection when the picker mounts or its date set
+  // changes. Frequent scroll-follow updates are handled imperatively below.
   useEffect(() => {
-    if (!selectedTimelineDate || !datePickerRef.current) return;
+    if (viewMode !== 'TIMELINE' || timelineDates.length === 0) return;
 
     let cancelled = false;
     void waitForPaint().then(() => {
       if (cancelled) return;
-      const button = datePickerRef.current?.querySelector(`[data-date="${selectedTimelineDate}"]`) as HTMLElement;
-      if (button) {
-        button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-      }
+      const date = selectedTimelineDateRef.current ?? timelineDates[timelineDates.length - 1];
+      if (date) syncTimelineDateSelection(date, 'auto');
     });
 
     return () => {
       cancelled = true;
     };
-  }, [selectedTimelineDate, viewMode, timelineDates.length]); // Also re-run when viewMode changes or filter toggle changes available dates
+  }, [syncTimelineDateSelection, timelineDates, viewMode]);
 
   // NOTE: Lenis removed from timeline - it conflicts with virtualization.
   // Native scrolling + virtualization = optimal performance.
@@ -1559,6 +1624,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       // Map vertical scroll (deltaY) to horizontal scroll (scrollLeft)
       if (e.deltaY !== 0) {
         e.preventDefault();
+        cancelDatePickerFollow();
         container.scrollBy({
           left: e.deltaY,
           behavior: 'auto'
@@ -1569,6 +1635,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     const handleMouseDown = (e: MouseEvent) => {
       // Only drag with left click
       if (e.button !== 0) return;
+      cancelDatePickerFollow();
       isDown = true;
       startX = e.clientX;
       scrollLeftVal = container.scrollLeft;
@@ -1598,6 +1665,10 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       window.removeEventListener('mouseup', handleMouseUp);
     };
 
+    const handleTouchStart = () => {
+      cancelDatePickerFollow();
+    };
+
     const handleClickCapture = (e: MouseEvent) => {
       // Intercept and prevent the click event from selecting the date button if the mouse was dragged
       if (dragDistance > 5) {
@@ -1608,11 +1679,13 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
 
     container.addEventListener('wheel', handleWheelEvent, { passive: false });
     container.addEventListener('mousedown', handleMouseDown);
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('click', handleClickCapture, true); // Use capture phase to intercept button click events
 
     return () => {
       container.removeEventListener('wheel', handleWheelEvent);
       container.removeEventListener('mousedown', handleMouseDown);
+      container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('click', handleClickCapture, true);
       // Clean up window listeners in case we unmount mid-drag
       window.removeEventListener('mousemove', handleMouseMove);
@@ -1620,7 +1693,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       document.body.style.cursor = '';
       document.body.style.removeProperty('user-select');
     };
-  }, [viewMode]);
+  }, [cancelDatePickerFollow, viewMode]);
 
   // Helper to format dates correctly for all languages (fixing Chrome/Khmer issues)
   const formatDate = (dateInput: string | number | Date, formatStr: 'short' | 'long' | 'weekday' | 'weekday-short' = 'long') => {
@@ -1793,8 +1866,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       setIsScrollJump(false); // Safety reset
     }, 1200);
 
-    selectedTimelineDateRef.current = date;
-    setSelectedTimelineDate(date);
+    syncTimelineDateSelection(date, behavior);
 
     const finishProgrammaticScroll = () => {
       if (scrollJumpToken.current !== token) return;
@@ -1887,7 +1959,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       setIsScrollJump(false);
       finishProgrammaticScroll();
     })();
-  }, [cancelTimelineGlide, dateToVirtualIndex, rowVirtualizer, timelineDates]);
+  }, [cancelTimelineGlide, dateToVirtualIndex, rowVirtualizer, syncTimelineDateSelection, timelineDates]);
 
   // Typography changes can move every virtual row. Preserve the semantic date
   // anchor captured before the language transaction instead of the old pixel
@@ -1936,8 +2008,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
         // Always force update if at bottom, but respect lock if we aimed for an earlier date?
         // Actually, if we aimed for bottom, this is fine. If we aimed elsewhere, we shouldn't be at bottom.
         if (latestDate !== selectedTimelineDateRef.current) {
-          selectedTimelineDateRef.current = latestDate;
-          setSelectedTimelineDate(latestDate);
+          syncTimelineDateSelection(latestDate, 'smooth');
         }
         return;
       }
@@ -1960,8 +2031,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
             const date = allItems[match.index].date;
 
             if (date && date !== selectedTimelineDateRef.current) {
-              selectedTimelineDateRef.current = date;
-              setSelectedTimelineDate(date);
+              syncTimelineDateSelection(date, 'smooth');
             }
           }
         }
@@ -1996,7 +2066,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       container.removeEventListener('touchstart', unlockScroll);
       if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
     };
-  }, [cancelTimelineGlide, timelineDates]);
+  }, [cancelTimelineGlide, syncTimelineDateSelection, timelineDates]);
 
   // Category colors for event rendering
   const categoryColors: Record<string, string> = {
@@ -2532,28 +2602,30 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                         className="flex items-center gap-2 overflow-x-auto pb-2 scroll-auto overscroll-x-contain no-scrollbar cursor-grab"
                       >
                         {timelineDates.map((date) => {
-                          const isSelected = selectedTimelineDate === date;
+                          const isSelected = (selectedTimelineDateRef.current ?? timelineDates[timelineDates.length - 1]) === date;
                           const count = dateCounts[date] || 0;
                           return (
                             <button
                               key={date}
                               data-date={date}
+                              data-selected={isSelected ? 'true' : undefined}
+                              aria-current={isSelected ? 'date' : undefined}
                               onClick={() => scrollToDate(date)}
                               className={`dashboard-timeline-date-option
-                                     flex flex-col items-center justify-center snap-center
+                                     group flex flex-col items-center justify-center snap-center
                                      min-w-[80px] px-3 py-2 rounded-sm border-2 transition-colors duration-150 flex-shrink-0
-                                     ${isSelected
-                                  ? 'bg-riso-ink border-riso-ink text-riso-paper'
-                                  : 'bg-riso-paper border-riso-ink/20 text-riso-ink hover:border-riso-ink/50 hover:bg-black/5'}
+                                     bg-riso-paper border-riso-ink/20 text-riso-ink hover:border-riso-ink/50 hover:bg-black/5
+                                     data-[selected=true]:bg-riso-ink data-[selected=true]:border-riso-ink data-[selected=true]:text-riso-paper
+                                     data-[selected=true]:hover:border-riso-ink data-[selected=true]:hover:bg-riso-ink
                                    `}
                             >
-                              <span className={`font-mono text-[10px] uppercase tracking-wider mb-1 ${isSelected ? 'opacity-70' : 'opacity-50'}`}>
+                              <span className="font-mono text-[10px] uppercase tracking-wider mb-1 opacity-50 group-data-[selected=true]:opacity-70">
                                 {new Date(date).getFullYear()}
                               </span>
                               <span className="dashboard-timeline-date-text font-display text-xl uppercase leading-none">
                                 {formatDate(date, 'short')}
                               </span>
-                              <span className={`text-[9px] font-mono mt-1 px-1.5 rounded-full ${isSelected ? 'bg-riso-paper text-riso-ink' : 'bg-riso-ink/10 text-riso-ink'}`}>
+                              <span className="text-[9px] font-mono mt-1 px-1.5 rounded-full bg-riso-ink/10 text-riso-ink group-data-[selected=true]:bg-riso-paper">
                                 {count} {t.events}
                               </span>
                             </button>
