@@ -1349,6 +1349,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
   const datePickerRef = useRef<HTMLDivElement>(null);
   const datePickerFollowFrameRef = useRef<number | null>(null);
   const datePickerFollowTargetRef = useRef<number | null>(null);
+  const datePickerCenterCacheRef = useRef<Map<string, number>>(new Map());
   const scrollToDateRef = useRef<(date: string, behavior?: 'auto' | 'smooth', preloadAttempted?: boolean) => void>(() => {});
   const timelineGlideRef = useRef<{
     animation: Animation;
@@ -1391,7 +1392,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     datePickerFollowTargetRef.current = null;
   }, []);
 
-  const syncTimelineDateSelection = useCallback((date: string, behavior: 'auto' | 'smooth' = 'smooth') => {
+  const setTimelineDateSelection = useCallback((date: string) => {
     selectedTimelineDateRef.current = date;
 
     const picker = datePickerRef.current;
@@ -1407,11 +1408,29 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       button.dataset.selected = 'true';
       button.setAttribute('aria-current', 'date');
     }
+  }, []);
+
+  const getDatePickerCenter = useCallback((date: string) => {
+    const cached = datePickerCenterCacheRef.current.get(date);
+    if (cached !== undefined) return cached;
+
+    const picker = datePickerRef.current;
+    const button = picker?.querySelector<HTMLElement>(`[data-date="${date}"]`);
+    if (!picker || !button) return null;
+
+    const center = button.offsetLeft + (button.offsetWidth / 2);
+    datePickerCenterCacheRef.current.set(date, center);
+    return center;
+  }, []);
+
+  const scrollDatePickerToCenter = useCallback((center: number, behavior: 'auto' | 'smooth') => {
+    const picker = datePickerRef.current;
+    if (!picker) return;
 
     const maxScrollLeft = Math.max(0, picker.scrollWidth - picker.clientWidth);
     const targetScrollLeft = Math.max(
       0,
-      Math.min(maxScrollLeft, button.offsetLeft + (button.offsetWidth / 2) - (picker.clientWidth / 2)),
+      Math.min(maxScrollLeft, center - (picker.clientWidth / 2)),
     );
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1450,6 +1469,33 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
 
     datePickerFollowFrameRef.current = requestAnimationFrame(follow);
   }, [cancelDatePickerFollow]);
+
+  const syncTimelineDateSelection = useCallback((date: string, behavior: 'auto' | 'smooth' = 'smooth') => {
+    setTimelineDateSelection(date);
+    const center = getDatePickerCenter(date);
+    if (center !== null) scrollDatePickerToCenter(center, behavior);
+  }, [getDatePickerCenter, scrollDatePickerToCenter, setTimelineDateSelection]);
+
+  const syncTimelineScrollPosition = useCallback((date: string, nextDate: string | null, progress: number) => {
+    cancelDatePickerFollow();
+    if (selectedTimelineDateRef.current !== date) setTimelineDateSelection(date);
+
+    const picker = datePickerRef.current;
+    const currentCenter = getDatePickerCenter(date);
+    if (!picker || currentCenter === null) return;
+
+    const nextCenter = nextDate ? getDatePickerCenter(nextDate) : null;
+    const clampedProgress = Math.max(0, Math.min(1, progress));
+    const interpolatedCenter = nextCenter === null
+      ? currentCenter
+      : currentCenter + ((nextCenter - currentCenter) * clampedProgress);
+
+    const maxScrollLeft = Math.max(0, picker.scrollWidth - picker.clientWidth);
+    picker.scrollLeft = Math.max(
+      0,
+      Math.min(maxScrollLeft, interpolatedCenter - (picker.clientWidth / 2)),
+    );
+  }, [cancelDatePickerFollow, getDatePickerCenter, setTimelineDateSelection]);
 
   useEffect(() => () => cancelDatePickerFollow(), [cancelDatePickerFollow]);
 
@@ -1565,6 +1611,10 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
 
     return { timelineDates: dates, groupedEvents: groups, dateCounts: counts, totalEventsCount: total, filteredEventsCount: filtered };
   }, [timelineEvents, showMinorEvents]);
+
+  useLayoutEffect(() => {
+    datePickerCenterCacheRef.current.clear();
+  }, [lang, timelineDates, containerWidth, forceMobile]);
 
   // Seed the semantic selection once. Scroll-driven changes stay in the ref so
   // crossing a date never re-renders the full dashboard tree.
@@ -1761,6 +1811,14 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     });
     return map;
   }, [virtualItems]);
+
+  const dateToTimelineIndex = useMemo(() => {
+    const map: Record<string, number> = {};
+    timelineDates.forEach((date, index) => {
+      map[date] = index;
+    });
+    return map;
+  }, [timelineDates]);
 
   // Virtualizer setup
   const rowVirtualizer = useVirtualizer({
@@ -2004,12 +2062,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       const isAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 50;
       if (isAtBottom && timelineDates.length > 0) {
         const latestDate = timelineDates[timelineDates.length - 1];
-
-        // Always force update if at bottom, but respect lock if we aimed for an earlier date?
-        // Actually, if we aimed for bottom, this is fine. If we aimed elsewhere, we shouldn't be at bottom.
-        if (latestDate !== selectedTimelineDateRef.current) {
-          syncTimelineDateSelection(latestDate, 'smooth');
-        }
+        syncTimelineScrollPosition(latestDate, null, 1);
         return;
       }
 
@@ -2029,9 +2082,27 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
           const allItems = virtualItemsRef.current;
           if (allItems && allItems[match.index]) {
             const date = allItems[match.index].date;
+            const dateIndex = dateToTimelineIndex[date] ?? -1;
+            if (date && dateIndex >= 0) {
+              const nextDate = timelineDates[dateIndex + 1] ?? null;
+              let progress = 0;
 
-            if (date && date !== selectedTimelineDateRef.current) {
-              syncTimelineDateSelection(date, 'smooth');
+              if (nextDate) {
+                const currentVirtualIndex = dateToVirtualIndex[date];
+                const nextVirtualIndex = dateToVirtualIndex[nextDate];
+                const currentOffset = currentVirtualIndex === undefined
+                  ? null
+                  : virtualizerRef.current.getOffsetForIndex(currentVirtualIndex, 'start')?.[0] ?? null;
+                const nextOffset = nextVirtualIndex === undefined
+                  ? null
+                  : virtualizerRef.current.getOffsetForIndex(nextVirtualIndex, 'start')?.[0] ?? null;
+
+                if (currentOffset !== null && nextOffset !== null && nextOffset > currentOffset) {
+                  progress = (threshold - currentOffset) / (nextOffset - currentOffset);
+                }
+              }
+
+              syncTimelineScrollPosition(date, nextDate, progress);
             }
           }
         }
@@ -2066,7 +2137,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
       container.removeEventListener('touchstart', unlockScroll);
       if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
     };
-  }, [cancelTimelineGlide, syncTimelineDateSelection, timelineDates]);
+  }, [cancelTimelineGlide, dateToTimelineIndex, dateToVirtualIndex, syncTimelineScrollPosition, timelineDates]);
 
   // Category colors for event rendering
   const categoryColors: Record<string, string> = {
