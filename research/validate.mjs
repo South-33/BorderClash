@@ -3,7 +3,7 @@ import { LOCALIZED_NEWS_LIMIT, NEWS_MEDIA_ENVIRONMENTS, newsEnvironmentKey, sele
 import { isValidProvenanceId, normalizeArticleUrl } from "./lib/articles.mjs";
 import { isCanonicalDataPath } from "./lib/data-paths.mjs";
 import { keyUpdateRecords } from "./lib/current-shape.mjs";
-import { currentCenterCopyBudgetIssues } from "./lib/current-copy-budget.mjs";
+import { currentCenterCopyBudgetIssues, currentSideCopyBudgetIssues } from "./lib/current-copy-budget.mjs";
 import { getLocalizedTextIssueDetails } from "./lib/localization.mjs";
 import { listFiles, readJson, readJsonl } from "./lib/files.mjs";
 import { MILITARY_RUBRIC_VERSION, militaryAssessmentFor } from "./lib/military-assessment.mjs";
@@ -323,6 +323,9 @@ for (const name of ["thailand", "cambodia"]) {
   const linkedPerspective = value.summaryEvidenceIds !== undefined || value.activityEvidenceIds !== undefined;
   for (const field of ["summaryEvidenceIds", "activityEvidenceIds"]) {
     if (linkedPerspective) evidenceRefs(location + "." + field, value[field]);
+  }
+  for (const issue of currentSideCopyBudgetIssues(value)) {
+    add(location + ".sideCopy", issue);
   }
   for (const field of [
     "officialNarrative",

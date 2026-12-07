@@ -13,13 +13,13 @@ Use judgment. Choose the research depth, sources, tools, sequence, and rewrites 
 `data/` is canonical. `public/data/` is generated.
 
 - `data/news/` is the evidence registry: one canonical article record per evaluated URL.
-- `data/timeline/` is a living reconstruction of distinct meaningful events, not an article feed. New evidence can add, revise, redate, merge, split, archive, or remove events.
+- `data/timeline/` is a living reconstruction of distinct meaningful events, not an article feed (`importance`: `50` routine, `70` notable, `80` significant, `95` major escalation or breakthrough). New evidence can add, revise, redate, merge, split, archive, or remove events.
 - `data/current/` is the latest reader-facing picture.
 - `data/research-state.json` carries cycle timing and scheduler state.
 
 The current screen is one composition. The overall synthesis explains the shared current picture and major uncertainty. There is no target number of key updates. Each one should earn its space by adding distinct reader value beyond the synthesis and the other updates. Country summaries explain that side's priorities, positions, and material claims. Activity fields carry supported physical military posture. Put a fact in the most useful surface and repeat it only when comprehension needs it. Lower-value detail belongs in timeline or evidence.
 
-The dashboard is a scan surface, not a report. Use complete, natural sentences rather than headline shorthand. The center allows at most 4 key updates; synthesis limits are 340/310/240 graphemes for English/Thai/Khmer, each update is 160/140/120, and total center limits are 960/850/700. These are layout ceilings, not writing targets: spend the available space only when it materially improves meaning or context.
+The dashboard is a scan surface, not a report. Use complete, natural sentences rather than headline shorthand. Layout ceilings (English/Thai/Khmer graphemes): center synthesis `340/310/240`, up to 4 key updates at `145/130/115` each, center total `900/800/670`; each country summary `640/520/420`, activity details `300/250/210`. These are ceilings, not writing targets: spend space only when it materially improves meaning or context, and revise/condense existing copy rather than appending new sentences onto it.
 
 The private evidence archive on South Server holds retained publisher material. The tracked repository and prior summaries are orientation, not substitutes for source evidence.
 
