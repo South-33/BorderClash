@@ -1,9 +1,25 @@
+import { spawnSync } from "node:child_process";
 import { fetchEvidence } from "./evidence-archive.mjs";
 
 const USABLE_STATUSES = new Set(["captured-html", "captured-document", "captured-text"]);
 
+function extractPdfPreviewText(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) return "";
+  const result = spawnSync("pdftotext", ["-layout", "-", "-"], {
+    input: buffer,
+    encoding: "utf8",
+    maxBuffer: 4 * 1024 * 1024,
+    windowsHide: true,
+  });
+  if (result.error || result.status !== 0) return "";
+  return String(result.stdout || "").replace(/\s+/gu, " ").trim();
+}
+
 export function summarizeEvidenceProbe(fetched, previewChars = 800) {
-  const text = typeof fetched?.text === "string" ? fetched.text.trim() : "";
+  let text = typeof fetched?.text === "string" ? fetched.text.trim() : "";
+  if (!text && fetched?.contentType === "application/pdf" && Buffer.isBuffer(fetched?.body)) {
+    text = extractPdfPreviewText(fetched.body);
+  }
   const maxPreview = Math.max(0, Math.min(4000, Number(previewChars) || 0));
   const requestedUrl = fetched?.requestedUrl || "";
   const finalUrl = fetched?.finalUrl || "";
