@@ -33,7 +33,7 @@ test("saved cycle review combines resumed trace, evidence patch, finish, and ver
     const first = [
       { event: "init", conversation_id: "fixture" },
       { event: "step_update", step_update: { step_index: 2, state: "DONE", step_type: "tool", tool_name: "search_web", tool_info: { parameters: { query: "border monitoring source" } } } },
-      { event: "step_update", step_update: { step_index: 3, state: "DONE", step_type: "tool", tool_name: "run_command", tool_info: { parameters: { CommandLine: "node research/cli.mjs probe-source https://example.org/signed-path?token=private" }, output: "Command exited with code 1.\n" } } },
+      { event: "step_update", step_update: { step_index: 3, state: "DONE", step_type: "tool", tool_name: "run_command", tool_info: { parameters: { CommandLine: "node research/cli.mjs probe-source https://example.org/signed-path?token=private" }, output: "Command exited with code 1.\n{\"ok\":false,\"error\":\"source probe timed out\"}\n" } } },
     ];
     writeFileSync(join(logs, `${runId}.events.ndjson`), first.map((x) => JSON.stringify(x)).join("\n") + "\n");
     writeFileSync(join(logs, `${runId}.resume-1.events.ndjson`), JSON.stringify({
@@ -63,11 +63,13 @@ test("saved cycle review combines resumed trace, evidence patch, finish, and ver
     assert.deepEqual(report.changedPaths, ["data/current/summary.json"]);
     assert.deepEqual(report.steps.map((x) => x.attempt), [0, 0, 1]);
     assert.equal(report.steps[1].outcome, "exit 1");
+    assert.equal(report.steps[1].errorSummary, "source probe timed out");
     assert.doesNotMatch(JSON.stringify(report), /token=private/u);
     const markdown = readFileSync(join(root, "history", runId, "report.md"), "utf8");
     assert.match(markdown, /Diagnostic context/u);
     assert.match(markdown, /fixture-resume/u);
     assert.match(markdown, /Agent harness feedback: Source probing needed a retry/u);
+    assert.match(markdown, /exit 1: source probe timed out/u);
     assert.match(readFileSync(join(root, "history", "INDEX.md"), "utf8"), new RegExp(`${runId}.*fixture-resume`, "u"));
 
     writeJson(join(root, "history", runId, "correction.json"), {

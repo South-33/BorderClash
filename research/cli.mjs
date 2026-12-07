@@ -25,6 +25,7 @@ import { checkReferenceCoverage } from "./lib/reference-check.mjs";
 import { compactRecordInspection, loadRecordInspection } from "./lib/record-inspection.mjs";
 import { buildCapturedEvidence } from "./lib/captured-evidence.mjs";
 import { matchSourceInspection } from "./lib/source-inspection.mjs";
+import { summarizeCurrentCopyBudget } from "./lib/current-copy-budget.mjs";
 
 const dataRoot = resolve("data");
 const command = process.argv[2] || "context";
@@ -520,6 +521,11 @@ async function review(args) {
   }
 
   const advisories = advisoryFindings(events, registry.articles);
+  const [currentSummary, currentThailand, currentCambodia] = await Promise.all([
+    readJson(join(dataRoot, "current", "summary.json")),
+    readJson(join(dataRoot, "current", "thailand.json")),
+    readJson(join(dataRoot, "current", "cambodia.json")),
+  ]);
   const output = {
     ok: validation.ok,
     readOnly: true,
@@ -534,6 +540,11 @@ async function review(args) {
       changedTimelineIds: timelineIds,
       removedTimelineIds,
     },
+    copyBudget: summarizeCurrentCopyBudget({
+      summary: currentSummary,
+      thailand: currentThailand,
+      cambodia: currentCambodia,
+    }),
     blockers: validation.errors,
     warnings: validation.warnings,
     advisories,
@@ -691,8 +702,8 @@ async function finish(hoursText, reasonParts) {
       failInput("review reason is required", "node research/cli.mjs finish --review <reason>");
       return;
     }
-    if (reason.length > 240) {
-      failInput("review reason must be at most 240 characters", "node research/cli.mjs finish --review <reason>");
+    if (reason.length > 320) {
+      failInput("review reason must be at most 320 characters", "node research/cli.mjs finish --review <reason>");
       return;
     }
     const marker = {
@@ -721,8 +732,8 @@ async function finish(hoursText, reasonParts) {
     failInput("finish reason is required for every completed cycle");
     return;
   }
-  if (suppliedReason.length > 240) {
-    failInput("finish reason must be at most 240 characters");
+  if (suppliedReason.length > 320) {
+    failInput("finish reason must be at most 320 characters");
     return;
   }
   validateWorkingDataBeforeFinish();
@@ -804,7 +815,7 @@ function renderHelp(topic = "") {
       "  node research/cli.mjs finish <hours> <reason>",
       "  node research/cli.mjs finish --review <reason>",
       "",
-      "Validates working canonical data and records your target-to-target cadence judgment.",
+      "Validates working canonical data and records your target-to-target cadence judgment (hours: 1-168, reason: <= 320 chars).",
       "The runner preserves the target clock phase so a late publication does not drift later targets.",
       "The trusted runner owns final verification, scheduler-state advancement, and publication.",
     ].join("\n");

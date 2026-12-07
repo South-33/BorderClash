@@ -1003,12 +1003,16 @@ Read research/CYCLE_GUIDE.md for the stable research contract and .work/CYCLE_CO
     if ($result.status -ne "SUCCESS") { throw "Antigravity status was $($result.status)" }
 
     $feedback = [regex]::Match([string]$result.response, '(?m)^HARNESS_FEEDBACK:\s*(.+)$')
-    $feedbackText = if ($feedback.Success) { $feedback.Groups[1].Value.Trim() } else { "missing" }
-    [IO.File]::WriteAllText(
-        (Join-Path $logDir "$runId.feedback.txt"),
-        $feedbackText + [Environment]::NewLine,
-        [Text.UTF8Encoding]::new($false)
-    )
+    $feedbackPath = Join-Path $logDir "$runId.feedback.txt"
+    if ($feedback.Success) {
+        [IO.File]::WriteAllText(
+            $feedbackPath,
+            $feedback.Groups[1].Value.Trim() + [Environment]::NewLine,
+            [Text.UTF8Encoding]::new($false)
+        )
+    } elseif (Test-Path -LiteralPath $feedbackPath) {
+        Remove-Item -LiteralPath $feedbackPath -Force
+    }
     $finishMarkerPath = Join-Path $runDir ".work\research-finish.json"
     if (-not (Test-Path -LiteralPath $finishMarkerPath)) {
         throw "Antigravity did not run node research/cli.mjs finish"

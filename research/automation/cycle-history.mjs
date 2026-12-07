@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { summarizeCurrentCopyBudget } from "../lib/current-copy-budget.mjs";
 
 const defaultRunnerRoot = resolve(fileURLToPath(new URL("../../.work/runner/", import.meta.url)));
 const runIdPattern = /^\d{8}T\d{9}Z$/u;
@@ -75,6 +76,32 @@ function detailOf(tool, parameters) {
   return safeDetail(parameters.Url || parameters.url || parameters.Path || parameters.path || "");
 }
 
+function errorSummaryOf(output) {
+  const text = String(output || "");
+  const jsonStart = text.indexOf("{");
+  if (jsonStart >= 0) {
+    try {
+      const parsed = JSON.parse(text.slice(jsonStart));
+      if (typeof parsed?.error === "string" && parsed.error.trim()) {
+        return safeDetail(parsed.error).slice(0, 240);
+      }
+      const list = Array.isArray(parsed?.errors) ? parsed.errors
+        : Array.isArray(parsed?.blockers) ? parsed.blockers
+          : null;
+      if (list && list.length) {
+        const head = list.slice(0, 2).map((item) => safeDetail(String(item).replace(/^.*data[\\/]/u, "data/"))).join("; ");
+        return (list.length > 2 ? `${head} (+${list.length - 2} more)` : head).slice(0, 240);
+      }
+    } catch {
+      // Fall back to line-based extraction below.
+    }
+  }
+  const lines = text.split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter((line) => line && !/^(Created At:|Completed At:|Command exited with code|Command output:)/u.test(line));
+  return lines.length ? safeDetail(lines[0]).slice(0, 240) : null;
+}
+
 function stepsFromEvents(logDir, runId) {
   const steps = [];
   const attempts = [];
@@ -82,6 +109,7 @@ function stepsFromEvents(logDir, runId) {
     let malformedLines = 0;
     let eventCount = 0;
     let conversationId = null;
+    let durationSeconds = 0;
     for (const line of (readText(join(logDir, file.name)) || "").split(/\r?\n/u)) {
       if (!line.trim()) continue;
       let event;
@@ -97,16 +125,27 @@ function stepsFromEvents(logDir, runId) {
       const parameters = step.tool_info?.parameters || {};
       const output = String(step.tool_info?.output || "");
       const exit = output.match(/Command exited with code (\d+)/u);
+      const outcome = exit ? `exit ${exit[1]}` : "completed";
+      const stepDuration = Number(step.duration_seconds || 0);
+      if (Number.isFinite(stepDuration) && stepDuration > 0) durationSeconds += stepDuration;
       steps.push({
         attempt: file.attempt,
         step: Number(step.step_index),
         action: actionOf(step.tool_name, parameters),
         detail: detailOf(step.tool_name, parameters),
         tool: String(step.tool_name || ""),
-        outcome: exit ? `exit ${exit[1]}` : "completed",
+        outcome,
+        ...(outcome !== "completed" && outcome !== "exit 0" ? { errorSummary: errorSummaryOf(output) } : {}),
       });
     }
-    attempts.push({ attempt: file.attempt, conversationId, eventsFile: file.name, eventCount, malformedLines });
+    attempts.push({
+      attempt: file.attempt,
+      conversationId,
+      eventsFile: file.name,
+      eventCount,
+      malformedLines,
+      durationSeconds: Math.round(durationSeconds * 10) / 10,
+    });
   }
   return { attempts, steps };
 }
@@ -147,7 +186,16 @@ export function buildCycleReport(runId, options = {}) {
   const steps = eventTrace.attempts.length ? eventTrace.steps : (previous?.steps || []);
   const patchPath = join(logDir, `${runId}.data.patch`);
   const patch = readText(patchPath);
-  const feedback = readText(join(logDir, `${runId}.feedback.txt`))?.trim() || null;
+  const rawFeedback = readText(join(logDir, `${runId}.feedback.txt`))?.trim() || null;
+  const feedback = rawFeedback && rawFeedback.toLowerCase() !== "missing" ? rawFeedback : null;
+  const currentDir = join(runDir, "data", "current");
+  const copyBudget = existsSync(currentDir)
+    ? summarizeCurrentCopyBudget({
+      summary: readJson(join(currentDir, "summary.json")),
+      thailand: readJson(join(currentDir, "thailand.json")),
+      cambodia: readJson(join(currentDir, "cambodia.json")),
+    })
+    : (previous?.copyBudget || null);
   const lastResultEntry = [...results].reverse().find(({ result }) => result) || null;
   const conversationIds = [...new Set([
     ...attempts.map((attempt) => attempt.conversationId),
@@ -177,6 +225,7 @@ export function buildCycleReport(runId, options = {}) {
     publishedCommit: delivery?.candidateCommit || previous?.publishedCommit || null,
     servedCommit: delivery?.servedCommit || previous?.servedCommit || null,
     publicationStatus: delivery?.status || null,
+    deliveryError: delivery?.lastError || null,
     agentStatus: lastResult?.status || null,
     agentReport: lastResult?.response || previous?.agentReport || null,
     conversationIds,
@@ -185,6 +234,7 @@ export function buildCycleReport(runId, options = {}) {
     steps,
     failedActions,
     changedPaths: patch !== null ? changedPaths(patch) : previous?.changedPaths || [],
+    copyBudget,
     feedback,
     feedbackContext: feedback ? {
       kind: "agent-harness-feedback",
@@ -226,6 +276,7 @@ function markdown(report) {
     `- Next cadence: ${report.nextCadenceHours == null ? "not recorded" : `${report.nextCadenceHours} hours`}`,
     `- Published commit: ${report.publishedCommit || "none"}`,
     `- Served commit: ${report.servedCommit || "not verified"}`,
+    ...(report.deliveryError ? [`- Delivery note: ${report.deliveryError}`] : []),
     `- Conversation: ${report.conversationIds?.join(", ") || "not recorded"}`,
     "",
     ...(report.correction ? [
@@ -238,9 +289,11 @@ function markdown(report) {
     ] : []),
     "## Diagnostic context",
     "",
-    ...(report.attempts.length ? report.attempts.map((attempt) => `- Attempt ${attempt.attempt + 1}: conversation \`${attempt.conversationId || "unknown"}\`; result ${attempt.resultStatus || "not recorded"}; [trace](${logLink(attempt.eventsFile)})${attempt.resultFile ? `; [result](${logLink(attempt.resultFile)})` : ""}`) : ["No attempt trace was retained."]),
+    ...(report.attempts.length ? report.attempts.map((attempt) => `- Attempt ${attempt.attempt + 1}: conversation \`${attempt.conversationId || "unknown"}\`; result ${attempt.resultStatus || "not recorded"}${attempt.durationSeconds ? `; tool time ${attempt.durationSeconds}s` : ""}; [trace](${logLink(attempt.eventsFile)})${attempt.resultFile ? `; [result](${logLink(attempt.resultFile)})` : ""}`) : ["No attempt trace was retained."]),
+    ...(Object.keys(report.toolCounts || {}).length ? [`- Tool calls: ${report.steps.length} (${Object.entries(report.toolCounts).map(([k, v]) => `${k}: ${v}`).join(", ")})`] : []),
+    ...(report.copyBudget?.center ? [`- Copy budget (EN/TH/KH graphemes): center summary ${report.copyBudget.center.summary} (<= ${report.copyBudget.center.summaryLimit}), updates ${report.copyBudget.center.keyUpdates} max ${report.copyBudget.center.keyUpdateMax} (<= ${report.copyBudget.center.keyUpdateLimit}), total ${report.copyBudget.center.total} (<= ${report.copyBudget.center.totalLimit}); Thailand ${report.copyBudget.thailand?.summary || "-"} / activity ${report.copyBudget.thailand?.activityDetails || "-"}; Cambodia ${report.copyBudget.cambodia?.summary || "-"} / activity ${report.copyBudget.cambodia?.activityDetails || "-"}`] : []),
     `- Agent harness feedback: ${report.feedback ? `${report.feedback} ([feedback file](${logLink(report.feedbackContext?.feedbackFile || `${report.runId}.feedback.txt`)}))` : "none recorded"}`,
-    ...(report.failedActions?.length ? ["- Non-zero/failed tool actions:", ...report.failedActions.map((step) => `  - Attempt ${step.attempt + 1}, step ${step.step}: ${step.action} — ${step.outcome}`)] : ["- Non-zero/failed tool actions: none recorded"]),
+    ...(report.failedActions?.length ? ["- Non-zero/failed tool actions:", ...report.failedActions.map((step) => `  - Attempt ${step.attempt + 1}, step ${step.step}: ${step.action} — ${step.outcome}${step.errorSummary ? `: ${step.errorSummary}` : ""}`)] : ["- Non-zero/failed tool actions: none recorded"]),
     "",
     "## What the agent actually did",
     "",
@@ -290,9 +343,9 @@ function saveReport(report, historyDir) {
     "",
     "Private South Server review history. Start with the per-cycle `report.md`; use the linked raw trace files only when deeper diagnosis is needed.",
     "",
-    "| Run | Status | Conversation | Outcome |",
-    "| --- | --- | --- | --- |",
-    ...summaries.map((item) => `| [${item.runId}](${item.runId}/report.md) | ${item.correction ? `${item.status} (corrected)` : item.status} | ${item.conversationIds?.at(-1) || "not recorded"} | ${String(item.outcome || "not recorded").replaceAll("|", "\\|")} |`),
+    "| Run | Status | Steps / Fails | Conversation | Outcome |",
+    "| --- | --- | --- | --- | --- |",
+    ...summaries.map((item) => `| [${item.runId}](${item.runId}/report.md) | ${item.correction ? `${item.status} (corrected)` : item.status} | ${item.steps?.length ?? 0} / ${item.failedActions?.length ?? 0} | ${item.conversationIds?.at(-1) || "not recorded"} | ${String(item.outcome || "not recorded").replaceAll("|", "\\|")} |`),
     "",
   ].join("\n");
   const indexPath = join(historyDir, "INDEX.md");
