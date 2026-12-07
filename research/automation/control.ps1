@@ -296,7 +296,7 @@ function Get-CleanupCandidates {
     $candidates = @()
     foreach ($recordFile in Get-ChildItem -LiteralPath $retiredDir -Filter "*.json" -File -ErrorAction SilentlyContinue) {
         $record = Read-JsonSafe $recordFile.FullName
-        if (-not $record -or -not $record.runDir) { continue }
+        if (-not $record -or -not $record.PSObject.Properties["runDir"] -or -not $record.runDir) { continue }
         $owned = Get-OwnedRunDirectory ([string]$record.runDir)
         if ($owned -and $owned -notin $protected -and (Test-Path -LiteralPath $owned)) {
             $candidates += [pscustomobject]@{ runId = [string]$record.runId; runDir = $owned; source = "retired"; record = $recordFile.FullName }

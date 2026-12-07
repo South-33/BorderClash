@@ -78,10 +78,10 @@ function detailOf(tool, parameters) {
 
 function errorSummaryOf(output) {
   const text = String(output || "");
-  const jsonStart = text.indexOf("{");
-  if (jsonStart >= 0) {
+  const jsonCandidates = [...text.matchAll(/(?:^|\n)(\{[\s\S]*?\n\})/gu)];
+  for (const match of jsonCandidates) {
     try {
-      const parsed = JSON.parse(text.slice(jsonStart));
+      const parsed = JSON.parse(match[1]);
       if (typeof parsed?.error === "string" && parsed.error.trim()) {
         return safeDetail(parsed.error).slice(0, 240);
       }
@@ -91,6 +91,17 @@ function errorSummaryOf(output) {
       if (list && list.length) {
         const head = list.slice(0, 2).map((item) => safeDetail(String(item).replace(/^.*data[\\/]/u, "data/"))).join("; ");
         return (list.length > 2 ? `${head} (+${list.length - 2} more)` : head).slice(0, 240);
+      }
+    } catch {
+      // Keep scanning for a valid JSON error payload.
+    }
+  }
+  const inlineJsonStart = text.indexOf('{"ok":false');
+  if (inlineJsonStart >= 0) {
+    try {
+      const parsed = JSON.parse(text.slice(inlineJsonStart).trim());
+      if (typeof parsed?.error === "string" && parsed.error.trim()) {
+        return safeDetail(parsed.error).slice(0, 240);
       }
     } catch {
       // Fall back to line-based extraction below.
