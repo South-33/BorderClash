@@ -321,6 +321,21 @@ function Get-CleanupCandidates {
             }
         }
     }
+    if (Test-Path -LiteralPath $runsRoot) {
+        $historyDir = Join-Path (Split-Path -Parent $logDir) "history"
+        $runDirs = @(Get-ChildItem -LiteralPath $runsRoot -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(?:publish-)?(\d{8}T\d{9}Z)$' })
+        $recentRunIds = @($runDirs | ForEach-Object { ($_.Name -replace '^publish-', '') } | Sort-Object -Unique -Descending | Select-Object -First 3)
+        foreach ($dir in $runDirs) {
+            $runId = $dir.Name -replace '^publish-', ''
+            if ($runId -in $recentRunIds) { continue }
+            $owned = Get-OwnedRunDirectory $dir.FullName
+            if (-not $owned -or $owned -in $protected) { continue }
+            $historyReport = Read-JsonSafe (Join-Path (Join-Path $historyDir $runId) "report.json")
+            if ($historyReport -and [string]$historyReport.status -in @("published", "validated", "incomplete-unverified")) {
+                $candidates += [pscustomobject]@{ runId = $runId; runDir = $owned; source = "historical-" + [string]$historyReport.status; record = "" }
+            }
+        }
+    }
     return @($candidates | Where-Object { $_.runDir -notin $protected } | Sort-Object runDir -Unique)
 }
 

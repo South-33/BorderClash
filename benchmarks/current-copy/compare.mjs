@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { runCachedAgyJson } from "../lib/agy-json.mjs";
+import { currentCenterCopyBudgetIssues, currentSideCopyBudgetIssues } from "../../research/lib/current-copy-budget.mjs";
 
 const root = resolve(".");
 const work = resolve(root, ".work", "benchmarks", "current-copy");
@@ -222,7 +223,21 @@ function objectiveIssues(candidate) {
       if (language === "kh" && !/[\u1780-\u17FF]/u.test(value)) issues.push(`${index}:kh:missing-khmer-script`);
       if (language === "th" && /[\u1780-\u17FF]/u.test(value)) issues.push(`${index}:th:contains-khmer`);
       if (language === "kh" && /[\u0E00-\u0E7F]/u.test(value)) issues.push(`${index}:kh:contains-thai`);
+      if (language !== "en" && /[\u0E50-\u0E59\u17E0-\u17E9]/u.test(value)) issues.push(`${index}:${language}:native-digit`);
     }
+  }
+  for (const issue of currentCenterCopyBudgetIssues({
+    summary: candidate.overall?.en,
+    summaryTh: candidate.overall?.th,
+    summaryKh: candidate.overall?.kh,
+    keyUpdates: (candidate.keyUpdates || []).map((u) => ({ text: u.en, textTh: u.th, textKh: u.kh })),
+  })) issues.push(`center:${issue}`);
+  for (const [sideName, side] of [["thailand", candidate.thailand], ["cambodia", candidate.cambodia]]) {
+    for (const issue of currentSideCopyBudgetIssues({
+      summary: side?.en,
+      summaryTh: side?.th,
+      summaryKh: side?.kh,
+    })) issues.push(`${sideName}:${issue}`);
   }
   return [...new Set(issues)];
 }

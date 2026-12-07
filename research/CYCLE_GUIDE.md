@@ -33,7 +33,7 @@ Article `credibility` is a decile score for how strongly the retained evidence s
 
 # Public record
 
-English, Thai, and Khmer should express the same underlying facts while reading naturally for their own audiences. Faithfulness is semantic, not literal: preserve who did what to whom, material names, dates, numbers, status, negation, attribution, uncertainty, scope, claim strength, direction, and level of specificity. Do not add an intensifier, motive, relationship, location, weapon, direction, or implication that the evidence does not support.
+English, Thai, and Khmer should express the same underlying facts while reading naturally for their own audiences; use ASCII digits (`0-9`) in all languages. Faithfulness is semantic, not literal: preserve who did what to whom, material names, dates, numbers, status, negation, attribution, uncertainty, scope, claim strength, direction, and level of specificity. Do not add an intensifier, motive, relationship, location, weapon, direction, or implication that the evidence does not support.
 
 Write for a cold reader: use familiar words, explicit referents, and the shortest useful role labels; keep specialist terms only when they matter to the story.
 

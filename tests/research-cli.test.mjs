@@ -587,7 +587,9 @@ test("ingest --no-localize leaves unrelated localized news unchanged", async () 
     const before = await readFile(unrelatedPath, "utf8");
 
     const candidatePath = join(root, "candidate.jsonl");
-    const { id: _id, fetchedAt: _fetchedAt, ...candidate } = existing;
+    const candidate = { ...existing };
+    delete candidate.id;
+    delete candidate.fetchedAt;
     await writeJsonlFile(candidatePath, [candidate]);
 
     const result = spawnSync(process.execPath, [script, "ingest", candidatePath, "--no-localize"], {
