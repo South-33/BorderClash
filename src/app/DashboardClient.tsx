@@ -642,6 +642,45 @@ const AutoScrollLabel = ({ text, className = "", fontSizeClass = "text-[10px]" }
   );
 };
 
+// Compact single-line source attribution with optional inline expansion
+const NarrativeSourceLine = ({
+  sources,
+  fallback,
+}: {
+  sources?: string[];
+  fallback: string;
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const list = (sources || []).filter(Boolean);
+  if (list.length === 0) {
+    return <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1">&mdash; {fallback}</p>;
+  }
+  const visible: string[] = [list[0]];
+  if (list.length > 1 && (list[0].length + list[1].length + 2) <= 36) {
+    visible.push(list[1]);
+  }
+  const hiddenCount = list.length - visible.length;
+  const fullText = list.join(', ');
+
+  if (hiddenCount <= 0) {
+    return <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1">&mdash; {fullText}</p>;
+  }
+
+  return (
+    <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1" title={expanded ? undefined : fullText}>
+      &mdash; {expanded ? fullText : visible.join(', ')}{' '}
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        className="inline-flex items-center px-1 border border-riso-ink/25 hover:border-riso-ink/70 text-riso-ink/70 hover:text-riso-ink transition-colors cursor-pointer"
+      >
+        {expanded ? '−' : `+${hiddenCount}`}
+      </button>
+    </p>
+  );
+};
+
 // Military Intensity Gauge - Enhanced with territorial context and AI rationale
 const MilitaryIntensityGauge = ({
   intensity,
@@ -1870,7 +1909,15 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
   // also catches physical mobile width changes, where containerWidth
   // intentionally remains null.
   useLayoutEffect(() => {
-    if (viewMode === 'TIMELINE' && isLayoutReady) rowVirtualizer.measure();
+    if (viewMode === 'TIMELINE' && isLayoutReady) {
+      rowVirtualizer.measure();
+      const container = timelineScrollRef.current;
+      if (container) {
+        const maxScroll = Math.max(0, rowVirtualizer.getTotalSize() - container.clientHeight);
+        if (container.scrollTop > maxScroll) container.scrollTop = maxScroll;
+        container.dispatchEvent(new Event('scroll'));
+      }
+    }
   }, [rowVirtualizer, viewMode, lang, showMinorEvents, containerWidth, forceMobile, isLayoutReady]);
 
   // Nearby dates glide; physically distant dates fade/teleport. Use both date
@@ -1940,6 +1987,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
     if (behavior === 'auto' || reducedMotion) {
       setTimelinePreloadTargetIndex(null);
       rowVirtualizer.scrollToIndex(index, { align: 'start', behavior: 'auto' });
+      container.dispatchEvent(new Event('scroll'));
       setIsScrollJump(false);
       requestAnimationFrame(() => requestAnimationFrame(finishProgrammaticScroll));
       return;
@@ -2533,7 +2581,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                               <p className="dashboard-side-narrative font-serif italic leading-relaxed">
                                 {getPerspectiveSummary(cambodiaPerspective)}
                               </p>
-                              <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1">&mdash; {cambodiaPerspective?.sourceNames?.join(', ') || t.aiAnalysis}</p>
+                              <NarrativeSourceLine sources={cambodiaPerspective?.sourceNames} fallback={t.aiAnalysis} />
                             </>
                           ) : (
                             <p className="dashboard-local-helper font-mono text-xs opacity-50">{t.analysisPending}</p>
@@ -2576,7 +2624,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                               <p className="dashboard-side-narrative font-serif italic leading-relaxed">
                                 {getPerspectiveSummary(thailandPerspective)}
                               </p>
-                              <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1">&mdash; {thailandPerspective?.sourceNames?.join(', ') || t.aiAnalysis}</p>
+                              <NarrativeSourceLine sources={thailandPerspective?.sourceNames} fallback={t.aiAnalysis} />
                             </>
                           ) : (
                             <p className="dashboard-local-helper font-mono text-xs opacity-50">{t.analysisPending}</p>
@@ -2724,7 +2772,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                         {/* Center Line */}
                         <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-px border-l-2 border-dashed border-riso-ink/20 transform md:-translate-x-1/2 z-0"></div>
 
-                        <div ref={timelineVirtualRowsRef} className="absolute inset-x-0 top-0">
+                        <div key={showMinorEvents ? 'all' : 'key'} ref={timelineVirtualRowsRef} className="absolute inset-x-0 top-0">
                           {/* Virtualized items */}
                           {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                             const item = virtualItems[virtualRow.index];
