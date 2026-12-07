@@ -9,8 +9,8 @@ export async function runAgyJson({
   model,
   prompt,
   schema,
-  printTimeout = process.env.BENCH_TIMEOUT || "150s",
-  wallTimeoutMs = Math.max(30_000, Number(process.env.BENCH_WALL_TIMEOUT_MS || 240_000)),
+  printTimeout = process.env.BENCH_TIMEOUT || "300s",
+  wallTimeoutMs = Math.max(30_000, Number(process.env.BENCH_WALL_TIMEOUT_MS || 360_000)),
 }) {
   return new Promise((done) => {
     const started = performance.now();

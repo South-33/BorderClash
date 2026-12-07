@@ -25,7 +25,7 @@ function Write-RuntimeBlock {
         status = "review"
         phase = "review"
         runId = ""
-        model = "gemini-4-hydrogen-medium"
+        model = "gemini-4-hydrogen-high"
         message = $Message
         runDir = ""
         recoveryReason = "production_checkout_dirty"
