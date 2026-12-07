@@ -242,14 +242,14 @@ function objectiveIssues(candidate) {
   return [...new Set(issues)];
 }
 
-async function runVariant(label, guide) {
+async function runVariant(label, guide, variantModel) {
   const runs = [];
   for (let index = 1; index <= samples; index += 1) {
     const run = await runCachedAgyJson({
       cacheRoot,
       fresh,
       cwd: runDir,
-      model,
+      model: variantModel,
       prompt: generatorPrompt(guide, packet),
       schema: candidateSchema,
       cacheSalt: `sample-${index}`,
@@ -288,12 +288,14 @@ const packet = await buildPacket();
 const aRef = argValue("--a-ref") || "HEAD";
 const aFile = argValue("--a-file");
 const bFile = argValue("--b-file") || "research/CYCLE_GUIDE.md";
+const aModel = argValue("--a-model") || model;
+const bModel = argValue("--b-model") || model;
 const guideA = aFile ? await guideFromFile(aFile) : guideFromRef(aRef);
 const guideB = await guideFromFile(bFile);
 
 const [aRuns, bRuns] = await Promise.all([
-  runVariant("A", guideA),
-  runVariant("B", guideB),
+  runVariant("A", guideA, aModel),
+  runVariant("B", guideB, bModel),
 ]);
 
 const comparisons = [];
@@ -347,14 +349,16 @@ const bSummary = summarizeGeneration(bRuns);
 const report = {
   generatedAt: new Date().toISOString(),
   model,
+  aModel,
+  bModel,
   judgeModel,
   samples,
-  a: { source: aFile || aRef, summary: aSummary, runs: aRuns },
-  b: { source: bFile, summary: bSummary, runs: bRuns },
+  a: { source: aFile || aRef, model: aModel, summary: aSummary, runs: aRuns },
+  b: { source: bFile, model: bModel, summary: bSummary, runs: bRuns },
   comparison: { summary: comparisonSummary, runs: comparisons },
   packet,
 };
-const hash = createHash("sha256").update(JSON.stringify({ packet, guideA, guideB, model, judgeModel, samples })).digest("hex").slice(0, 12);
+const hash = createHash("sha256").update(JSON.stringify({ packet, guideA, guideB, aModel, bModel, judgeModel, samples })).digest("hex").slice(0, 12);
 const reportPath = resolve(work, `compare-${hash}.json`);
 await writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", "utf8");
 const ok = [...aRuns, ...bRuns].every((item) => item.run.ok) && comparisons.every((item) => item.ok);
