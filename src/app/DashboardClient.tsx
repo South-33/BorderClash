@@ -677,13 +677,18 @@ const NarrativeSourceLine = ({
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
           title={expanded ? 'Hide additional sources' : `Show ${hidden.length} more sources`}
-          className={`flex-shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 border text-[9.5px] leading-none tabular-nums transition-all duration-150 ease-out active:translate-y-px cursor-pointer ${
+          className={`flex-shrink-0 inline-grid place-items-center px-1.5 py-0.5 border text-[9.5px] leading-none tabular-nums transition-colors duration-150 ease-out active:translate-y-px cursor-pointer ${
             expanded
               ? 'bg-riso-ink text-riso-paper border-riso-ink'
               : 'bg-riso-ink/[0.04] text-riso-ink/75 border-riso-ink/25 hover:border-riso-ink/80 hover:bg-riso-ink/10 hover:text-riso-ink'
           }`}
         >
-          <span>{expanded ? '−' : `+${hidden.length}`}</span>
+          <span className={`col-start-1 row-start-1 transition-opacity duration-150 ${expanded ? 'opacity-0' : 'opacity-100'}`} aria-hidden={expanded}>
+            +{hidden.length}
+          </span>
+          <span className={`col-start-1 row-start-1 transition-opacity duration-150 ${expanded ? 'opacity-100' : 'opacity-0'}`} aria-hidden={!expanded}>
+            −
+          </span>
         </button>
       </div>
       <div
