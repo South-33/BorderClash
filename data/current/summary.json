@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796524200000,
+  "updatedAt": 1796697315627,
   "summary": "The Thai-Cambodian border is calm; no major new armed clashes are reported, but disputes over territory and civilian displacement remain unresolved. ASEAN says the ceasefire is fragile. The two governments still disagree over the sea-boundary process despite recent technical progress. Border crossings show no sign of reopening soon.",
   "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีรายงานการปะทะด้วยอาวุธครั้งใหญ่ระลอกใหม่ แต่ข้อพิพาทเรื่องดินแดนและการพลัดถิ่นของประชาชนยังไม่คลี่คลาย อาเซียนชี้ว่าการหยุดยิงยังเปราะบาง รัฐบาลทั้งสองฝ่ายยังเห็นต่างเรื่องกระบวนการจัดการข้อพิพาทเขตแดนทางทะเลแม้มีความคืบหน้าทางเทคนิคล่าสุด และยังไม่มีวี่แววว่าจะเปิดด่านชายแดนในเร็วๆ นี้",
   "summaryKh": "ព្រំដែនថៃ-កម្ពុជានៅស្ងប់ស្ងាត់ និងគ្មានរបាយការណ៍ប៉ះទង្គិចប្រដាប់អាវុធធំថ្មីទេ ប៉ុន្តែជម្លោះដែនដី និងការផ្លាស់ទីលំនៅរបស់ប្រជាពលរដ្ឋនៅមិនទាន់ដោះស្រាយបានឡើយ។ អាស៊ានថាបទឈប់បាញ់នៅផុយស្រួយ ហើយរដ្ឋាភិបាលទាំងពីរនៅខ្វែងគំនិតគ្នាលើនីតិវិធីព្រំដែនសមុទ្រ ទោះបីទើបមានវឌ្ឍនភាពបច្ចេកទេសក៏ដោយ។ ច្រកព្រំដែនក៏គ្មានសញ្ញានឹងបើកវិញឆាប់ៗដែរ។",
@@ -24,13 +24,12 @@
       ]
     },
     {
-      "text": "Thai PM Anutin said reopening border crossings was not discussed; Cambodian PM Hun Manet said Cambodia is in no rush.",
-      "textTh": "นายกฯ ไทย อนุทิน เผยยังไม่ได้หารือเรื่องเปิดด่านชายแดน ด้านนายกฯ กัมพูชา ฮุน มาเนต ระบุกัมพูชาไม่รีบร้อน",
-      "textKh": "នាយករដ្ឋមន្ត្រីថៃ អនុទីន ថាមិនបានពិភាក្សាបើកព្រំដែនទេ ឯលោក ហ៊ុន ម៉ាណែត ថាកម្ពុជាមិនប្រញាប់ឡើយ។",
+      "text": "On Dec 7, Cambodia reopened the repaired O'Chik Bridge nearly a year after 2025 conflict damage, restoring Siem Reap–Oddar Meanchey transit.",
+      "textTh": "7 ธ.ค. กัมพูชาเปิดใช้สะพานโอจิกหลังซ่อมแซมเกือบ 1 ปีจากความเสียหายช่วงสู้รบปี 2025 ฟื้นการสัญจรเสียมราฐ–อุดรมีชัย",
+      "textKh": "ថ្ងៃ 7 ធ្នូ កម្ពុជាបើកស្ពានអូរជីកឡើងវិញក្រោយជួសជុលជិត 1 ឆ្នាំពីការខូចខាតឆ្នាំ 2025 ស្ដារការធ្វើដំណើរសៀមរាប–ឧត្តរមានជ័យ។",
       "evidenceIds": [
-        "a8aadb7d12ebbe9cbae6c38743b1ef95",
-        "ff8fce3b1071c1d38a25e3140f4c1390",
-        "252d30ecad922fbe74661ba9c626f688"
+        "27843bfe011f8d8a8f753cc4fecc66c9",
+        "1d68f5c3a83b2e3820d28cfa0c6495e5"
       ]
     },
     {
@@ -66,6 +65,11 @@
     "e1cb9612347851c9435c6e62cd338127",
     "418e81e3e8eacbdca505736d885cb189",
     "ae14f06a5e66bc6420d7df1f07e3630a",
-    "fd285fc3765d219f67ac63d5f7732aaa"
+    "fd285fc3765d219f67ac63d5f7732aaa",
+    "27843bfe011f8d8a8f753cc4fecc66c9",
+    "1d68f5c3a83b2e3820d28cfa0c6495e5",
+    "1a5f3632f0de8a63da0fd3b7ebb9057f",
+    "634f2ac6d1b328d7add84d03140e79e6",
+    "471129142cf896e48ee2ff1a194c2351"
   ]
 }
