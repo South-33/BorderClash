@@ -659,25 +659,46 @@ const NarrativeSourceLine = ({
   if (list.length > 1 && (list[0].length + list[1].length + 2) <= 36) {
     visible.push(list[1]);
   }
-  const hiddenCount = list.length - visible.length;
+  const hidden = list.slice(visible.length);
   const fullText = list.join(', ');
 
-  if (hiddenCount <= 0) {
+  if (hidden.length === 0) {
     return <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1">&mdash; {fullText}</p>;
   }
 
   return (
-    <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1" title={expanded ? undefined : fullText}>
-      &mdash; {expanded ? fullText : visible.join(', ')}{' '}
-      <button
-        type="button"
-        onClick={() => setExpanded((prev) => !prev)}
-        aria-expanded={expanded}
-        className="inline-flex items-center px-1 border border-riso-ink/25 hover:border-riso-ink/70 text-riso-ink/70 hover:text-riso-ink transition-colors cursor-pointer"
+    <div className="mt-1.5">
+      <div className="dashboard-side-narrative-source flex items-center justify-end gap-1.5 text-right text-[10px] font-mono">
+        <span className="truncate" title={expanded ? undefined : fullText}>
+          &mdash; {visible.join(', ')}
+        </span>
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          title={expanded ? 'Hide additional sources' : `Show ${hidden.length} more sources`}
+          className={`flex-shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 border text-[9.5px] leading-none tabular-nums transition-all duration-150 ease-out active:translate-y-px cursor-pointer ${
+            expanded
+              ? 'bg-riso-ink text-riso-paper border-riso-ink'
+              : 'bg-riso-ink/[0.04] text-riso-ink/75 border-riso-ink/25 hover:border-riso-ink/80 hover:bg-riso-ink/10 hover:text-riso-ink'
+          }`}
+        >
+          <span>{expanded ? '−' : `+${hidden.length}`}</span>
+        </button>
+      </div>
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.25,1,0.5,1)] ${
+          expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+        aria-hidden={!expanded}
       >
-        {expanded ? '−' : `+${hiddenCount}`}
-      </button>
-    </p>
+        <div className="overflow-hidden">
+          <p className="mt-1.5 px-2.5 py-1.5 bg-riso-ink/[0.04] border-r-2 border-r-riso-ink/40 border-y border-l border-riso-ink/10 text-right font-mono text-[10px] leading-relaxed text-riso-ink/75">
+            {hidden.join(' · ')}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 };
 
