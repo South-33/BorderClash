@@ -7,7 +7,7 @@ import { militaryAssessmentFor } from "../research/lib/military-assessment.mjs";
 
 test("user-facing dashboard files remain on the approved UI contract", () => {
   const expected = new Map([
-    ["src/app/DashboardClient.tsx", "6fc60b5d7eaaededb546aab66b77c9151bf26e931534c9125071da836a5fd0a3"],
+    ["src/app/DashboardClient.tsx", "916349504e7ba163999ecf38273b05cf29ffff60e9063027cd2e9936ffcd9d66"],
     ["src/app/research-timing.ts", "09d03a502c4d8f8fccff48beb5e3cfda494ab21bf1c6f89ed41da352ffb018af"],
     ["src/app/hooks/useCascadeLayout.ts", "2d166db404d84f047849c9210c681915156d6c93c637d2a2d2fce23857f59a15"],
     ["src/app/globals.css", "0b5230dbff4dd1c93610bbcf88e52a26cb0b4e8cac0e41e9be4ef2a365f68518"],

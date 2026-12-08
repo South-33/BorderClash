@@ -656,11 +656,11 @@ const NarrativeSourceLine = ({
     return <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1">&mdash; {fallback}</p>;
   }
   const visible: string[] = [list[0]];
-  if (list.length > 1 && (list[0].length + list[1].length + 2) <= 36) {
+  if (list.length > 1 && (list[0].length + list[1].length + 3) <= 36) {
     visible.push(list[1]);
   }
   const hidden = list.slice(visible.length);
-  const fullText = list.join(', ');
+  const fullText = list.join(' · ');
 
   if (hidden.length === 0) {
     return <p className="dashboard-side-narrative-source text-right text-[10px] font-mono mt-1">&mdash; {fullText}</p>;
@@ -670,7 +670,7 @@ const NarrativeSourceLine = ({
     <div className="mt-1.5">
       <div className="dashboard-side-narrative-source flex items-center justify-end gap-1.5 text-right text-[10px] font-mono">
         <span className="truncate" title={expanded ? undefined : fullText}>
-          &mdash; {visible.join(', ')}
+          &mdash; {visible.join(' · ')}
         </span>
         <button
           type="button"
@@ -693,7 +693,7 @@ const NarrativeSourceLine = ({
         aria-hidden={!expanded}
       >
         <div className="overflow-hidden">
-          <p className="mt-1.5 px-2.5 py-1.5 bg-riso-ink/[0.04] border-r-2 border-r-riso-ink/40 border-y border-l border-riso-ink/10 text-right font-mono text-[10px] leading-relaxed text-riso-ink/75">
+          <p className="pt-1 text-right font-mono text-[10px] leading-relaxed text-riso-ink/65">
             {hidden.join(' · ')}
           </p>
         </div>
