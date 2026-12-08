@@ -6,7 +6,7 @@ An automated news site tracking the Thailand-Cambodia border in English, Khmer, 
 
 ## Why I built it
 
-Border news is scattered across Cambodian, Thai, and international outlets, and different sides often tell very different versions of the same event. BorderClash puts them side by side in one timeline so anyone can follow what happened without digging through dozens of posts.
+Border news is scattered across Cambodian, Thai, and international outlets, and different sides often report conflicting versions of the same event. BorderClash puts them side by side in one timeline so anyone can follow what happened without digging through dozens of posts.
 
 Every entry keeps its original source link, and disputed claims are labeled as disputed instead of stated as fact.
 
@@ -14,15 +14,15 @@ Every entry keeps its original source link, and disputed claims are labeled as d
 
 ```mermaid
 flowchart LR
-    A["Collect News"] --> B["Update Timeline Data"]
-    B --> C["Check Links & Duplicates"]
-    C --> D["Publish Live Site"]
+    A["Wake Up on Schedule"] --> B["Research & Verify Sources"]
+    B --> C["Update Site if Changed"]
+    C --> D["Pick Next Run Time"]
+    D --> A
 ```
 
-- **Scheduled updates:** Runs on a schedule to pull Cambodian, Thai, and international reporting into structured timeline and summary files.
-- **Automatic checks:** Before anything goes live, validation checks the file format, catches duplicate stories, and tests source links so dead links do not end up on the site.
-- **Three languages:** Keeps English, Khmer, and Thai in sync on every update.
-- **Hands-off publishing:** Validated changes commit to Git and redeploy automatically on Vercel.
+- **Self-scheduling loop:** Each run wakes up at the time chosen by the previous run, checks what changed, and schedules the next check-in.
+- **Verify before publishing:** Before touching the timeline, the pipeline checks source links, catches duplicate stories, and validates formatting and translations across English, Khmer, and Thai.
+- **Only updates when needed:** If nothing meaningful changed, the site stays untouched. When something real happens, the verified record commits to Git and redeploys on Vercel.
 
 ## Built with
 
