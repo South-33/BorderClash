@@ -24,6 +24,16 @@ export async function readJsonl(path) {
     .map((line) => JSON.parse(line));
 }
 
+export async function readJsonlFiles(files) {
+  return Promise.all(files.map(async (file) => ({ file, rows: await readJsonl(file) })));
+}
+
+export async function readJsonlDir(dir) {
+  const files = await listFiles(dir, ".jsonl");
+  const batches = await Promise.all(files.map(readJsonl));
+  return batches.flat();
+}
+
 export async function writeJsonl(path, values) {
   await ensureParent(path);
   const temp = `${path}.${process.pid}.${Date.now()}.tmp`;

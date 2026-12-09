@@ -1,7 +1,7 @@
 import { normalizeArticleUrl } from "./articles.mjs";
 import { join } from "node:path";
 import { loadArticleRegistry } from "./article-ingest.mjs";
-import { listFiles, readJson, readJsonl } from "./files.mjs";
+import { readJson, readJsonlDir } from "./files.mjs";
 
 function collectReferences(value, articleIds, timelineIds, missingIds, directSourceUrls, knownArticleIds, knownTimelineIds) {
   if (Array.isArray(value)) {
@@ -181,14 +181,14 @@ export async function loadRecordInspection(id, {
   cwd = process.cwd(),
   dataRoot = join(cwd, "data"),
 } = {}) {
-  const registry = await loadArticleRegistry(dataRoot);
-  const timeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    timeline.push(...await readJsonl(file));
-  }
-  const current = {};
-  for (const name of ["summary", "thailand", "cambodia", "impact"]) {
-    current[name] = await readJson(join(dataRoot, "current", `${name}.json`));
-  }
+  const [registry, timeline, summary, thailand, cambodia, impact] = await Promise.all([
+    loadArticleRegistry(dataRoot),
+    readJsonlDir(join(dataRoot, "timeline")),
+    readJson(join(dataRoot, "current", "summary.json")),
+    readJson(join(dataRoot, "current", "thailand.json")),
+    readJson(join(dataRoot, "current", "cambodia.json")),
+    readJson(join(dataRoot, "current", "impact.json")),
+  ]);
+  const current = { summary, thailand, cambodia, impact };
   return buildRecordInspection({ id, articles: registry.articles, timeline, current });
 }

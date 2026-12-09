@@ -2,7 +2,7 @@ import { stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { newsEnvironmentKey, PUBLIC_NEWS_LIMIT, selectVisibleNews } from "../research/lib/news.mjs";
 import { articleCountByEnvironment } from "../research/lib/articles.mjs";
-import { listFiles, readJson, readJsonl, writeJson, writeJsonArrayOnePerLine } from "../research/lib/files.mjs";
+import { readJson, readJsonlDir, writeJson, writeJsonArrayOnePerLine } from "../research/lib/files.mjs";
 import { militaryAssessmentFor } from "../research/lib/military-assessment.mjs";
 import { currentImpactPublic, currentSummaryPublic } from "../research/lib/current-shape.mjs";
 import { normalizeTimelineImportance } from "../research/lib/timeline-importance.mjs";
@@ -10,18 +10,14 @@ import { normalizeTimelineImportance } from "../research/lib/timeline-importance
 const dataRoot = resolve("data");
 const publicRoot = resolve("public", "data");
 async function readAllNews() {
-  const files = (await listFiles(join(dataRoot, "news"), ".jsonl"));
+  const all = await readJsonlDir(join(dataRoot, "news"));
   const records = { thailand: [], cambodia: [], international: [] };
-  const all = [];
   const byId = new Map();
 
-  for (const file of files) {
-    for (const article of await readJsonl(file)) {
-      all.push(article);
-      byId.set(article.id, article);
-      const environment = newsEnvironmentKey(article.mediaEnvironment);
-      if (environment) records[environment].push(article);
-    }
+  for (const article of all) {
+    byId.set(article.id, article);
+    const environment = newsEnvironmentKey(article.mediaEnvironment);
+    if (environment) records[environment].push(article);
   }
   return { records, all, byId };
 }
@@ -93,8 +89,9 @@ function perspectivePublic(value) {
   };
 }
 
-const [newsStore, thailandPerspective, cambodiaPerspective, currentSummary, impact, researchState] = await Promise.all([
+const [newsStore, rawTimeline, thailandPerspective, cambodiaPerspective, currentSummary, impact, researchState] = await Promise.all([
   readAllNews(),
+  readJsonlDir(join(dataRoot, "timeline")),
   readJson(join(dataRoot, "current", "thailand.json")),
   readJson(join(dataRoot, "current", "cambodia.json")),
   readJson(join(dataRoot, "current", "summary.json")),
@@ -103,12 +100,7 @@ const [newsStore, thailandPerspective, cambodiaPerspective, currentSummary, impa
 ]);
 const news = newsStore.records;
 
-const timeline = [];
-for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-  for (const event of await readJsonl(file)) {
-    timeline.push(timelinePublic(event, newsStore.byId));
-  }
-}
+const timeline = rawTimeline.map((event) => timelinePublic(event, newsStore.byId));
 timeline.sort((a, b) => {
   const date = String(b.date || "").localeCompare(String(a.date || ""));
   if (date !== 0) return date;
@@ -150,8 +142,8 @@ const status = {
 await Promise.all([
   writeJson(dashboardPath, snapshot),
   writeJson(statusPath, status),
+  writeJsonArrayOnePerLine(timelinePath, timeline),
 ]);
-await writeJsonArrayOnePerLine(timelinePath, timeline);
 const [dashboardFile, statusFile, timelineFile] = await Promise.all([
   stat(dashboardPath),
   stat(statusPath),

@@ -1,14 +1,14 @@
 import { join } from "node:path";
-import { listFiles, readJsonl, writeJsonl } from "./files.mjs";
+import { listFiles, readJsonlFiles, writeJsonl } from "./files.mjs";
 import { LOCALIZED_NEWS_LIMIT, newsEnvironmentKey, selectVisibleNews } from "./news.mjs";
 
 export async function syncNewsLocalization(dataRoot = "data") {
   const files = await listFiles(join(dataRoot, "news"), ".jsonl");
+  const batches = await readJsonlFiles(files);
   const records = [];
   const rowsByFile = new Map();
 
-  for (const file of files) {
-    const rows = await readJsonl(file);
+  for (const { file, rows } of batches) {
     rowsByFile.set(file, rows);
     for (const row of rows) records.push({ row, file });
   }
@@ -43,7 +43,7 @@ export async function syncNewsLocalization(dataRoot = "data") {
     }
   }
 
-  for (const file of changedFiles) await writeJsonl(file, rowsByFile.get(file));
+  await Promise.all([...changedFiles].map((file) => writeJsonl(file, rowsByFile.get(file))));
 
   return {
     localizedLimit: LOCALIZED_NEWS_LIMIT,

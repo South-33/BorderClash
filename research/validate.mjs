@@ -5,13 +5,21 @@ import { isCanonicalDataPath } from "./lib/data-paths.mjs";
 import { keyUpdateRecords } from "./lib/current-shape.mjs";
 import { currentCenterCopyBudgetIssues, currentSideCopyBudgetIssues } from "./lib/current-copy-budget.mjs";
 import { getLocalizedTextIssueDetails } from "./lib/localization.mjs";
-import { listFiles, readJson, readJsonl } from "./lib/files.mjs";
+import { listFiles, readJson, readJsonlFiles } from "./lib/files.mjs";
 import { MILITARY_RUBRIC_VERSION, militaryAssessmentFor } from "./lib/military-assessment.mjs";
 import { EVIDENCE_RUBRIC_VERSION, isEvidenceScore } from "./lib/evidence-score.mjs";
 import { TIMELINE_IMPORTANCE_ALLOWED, TIMELINE_IMPORTANCE_RUBRIC_VERSION } from "./lib/timeline-importance.mjs";
 
 const dataRoot = resolve("data");
-const state = await readJson(join(dataRoot, "research-state.json"));
+const [allDataFiles, state, thailandCurrent, cambodiaCurrent, summary, impact] = await Promise.all([
+  listFiles(dataRoot),
+  readJson(join(dataRoot, "research-state.json")),
+  readJson(join(dataRoot, "current", "thailand.json")),
+  readJson(join(dataRoot, "current", "cambodia.json")),
+  readJson(join(dataRoot, "current", "summary.json")),
+  readJson(join(dataRoot, "current", "impact.json")),
+]);
+const currentPerspectives = { thailand: thailandCurrent, cambodia: cambodiaCurrent };
 const importanceRubricActivatedAt = Number(state.importanceRubricActivatedAt || 0);
 const errors = [];
 const warnings = [];
@@ -113,19 +121,26 @@ function notFuture(location, value) {
   if (value > validationNow + futureToleranceMs) add(location, "future-timestamp");
 }
 
-for (const file of await listFiles(dataRoot)) {
+const timelineFiles = [];
+const newsFiles = [];
+for (const file of allDataFiles) {
   const path = relative(dataRoot, file).replaceAll("\\", "/");
   if (!isCanonicalDataPath(path)) {
     add(path, "unexpected canonical-data path");
   }
+  if (path.startsWith("timeline/") && path.endsWith(".jsonl")) timelineFiles.push(file);
+  else if (path.startsWith("news/") && path.endsWith(".jsonl")) newsFiles.push(file);
 }
 
-const timelineFiles = await listFiles(join(dataRoot, "timeline"), ".jsonl");
+const [timelineBatches, newsBatches] = await Promise.all([
+  readJsonlFiles(timelineFiles),
+  readJsonlFiles(newsFiles),
+]);
 const timelineIds = new Set();
 const timelineEvidenceRefs = [];
-for (const file of timelineFiles) {
+for (const { file, rows } of timelineBatches) {
   const expectedMonth = basename(file, extname(file));
-  for (const event of await readJsonl(file)) {
+  for (const event of rows) {
     const location = file + ":" + event.id;
     if (!event.id) add(location, "missing id");
     if (timelineIds.has(event.id)) add(location, "duplicate id " + event.id);
@@ -178,15 +193,14 @@ for (const file of timelineFiles) {
   }
 }
 
-const newsFiles = await listFiles(join(dataRoot, "news"), ".jsonl");
 const newsIds = new Set();
 const newsStatuses = new Set(["active", "archived", "unverified"]);
 const newsByEnvironment = { thailand: [], cambodia: [], international: [] };
 const newsLocations = new Map();
 const newsUrls = new Map();
-for (const file of newsFiles) {
+for (const { file, rows } of newsBatches) {
   const expectedMonth = basename(file, extname(file));
-  for (const article of await readJsonl(file)) {
+  for (const article of rows) {
     const location = file + ":" + article.id;
     if (!NEWS_MEDIA_ENVIRONMENTS.has(article.mediaEnvironment)) {
       add(location + ".mediaEnvironment", "invalid");
@@ -267,7 +281,7 @@ for (const [environment, articles] of Object.entries(newsByEnvironment)) {
 }
 
 for (const name of ["thailand", "cambodia"]) {
-  const value = await readJson(join(dataRoot, "current", name + ".json"));
+  const value = currentPerspectives[name];
   const location = "current/" + name;
   notFuture(location + ".updatedAt", value.updatedAt);
   if (!value.summary) add(location + ".summary", "missing");
@@ -346,7 +360,6 @@ for (const name of ["thailand", "cambodia"]) {
   }
 }
 
-const summary = await readJson(join(dataRoot, "current", "summary.json"));
 notFuture("current/summary.updatedAt", summary.updatedAt);
 if (!summary.summary) add("current/summary.summary", "missing");
 if (!Array.isArray(summary.keyUpdates)) add("current/summary.keyUpdates", "missing");
@@ -383,7 +396,6 @@ for (const field of ["generalSummary", "keyEvents", "conflictLevel", "displacedC
   if (summary[field] !== undefined) add("current/summary." + field, "legacy field");
 }
 
-const impact = await readJson(join(dataRoot, "current", "impact.json"));
 notFuture("current/impact.updatedAt", impact.updatedAt);
 if (impact.riskLevel !== undefined) add("current/impact.riskLevel", "legacy field");
 for (const field of ["displaced", "deaths"]) {

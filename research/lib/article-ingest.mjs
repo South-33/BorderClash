@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { isValidProvenanceId, normalizeArticleUrl, publisherArticleIdentity } from "./articles.mjs";
 import { captureArticle, fetchEvidence, storeEvidenceAttempt } from "./evidence-archive.mjs";
-import { listFiles, readJsonl, writeJsonl } from "./files.mjs";
+import { listFiles, readJsonl, readJsonlFiles, writeJsonl } from "./files.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -52,9 +52,10 @@ function jaccard(left, right) {
 
 export async function loadArticleRegistry(dataRoot) {
   const files = await listFiles(join(dataRoot, "news"), ".jsonl");
+  const batches = await readJsonlFiles(files);
   const articles = [];
-  for (const file of files) {
-    for (const article of await readJsonl(file)) articles.push({ ...article, __file: file });
+  for (const { file, rows } of batches) {
+    for (const article of rows) articles.push({ ...article, __file: file });
   }
   const byId = new Map();
   const byUrl = new Map();

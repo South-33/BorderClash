@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { newsEnvironmentKey, selectVisibleNews } from "./lib/news.mjs";
-import { listFiles, readJson, readJsonl, writeJson } from "./lib/files.mjs";
+import { readJson, readJsonlDir, writeJson } from "./lib/files.mjs";
 import { syncNewsLocalization } from "./lib/news-localization.mjs";
 import {
   captureChangedArticles,
@@ -161,10 +161,10 @@ async function brief() {
     readJson(join(dataRoot, "current", "summary.json")),
   ]);
 
-  const timeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    timeline.push(...await readJsonl(file));
-  }
+  const [timeline, allNews] = await Promise.all([
+    readJsonlDir(join(dataRoot, "timeline")),
+    readJsonlDir(join(dataRoot, "news")),
+  ]);
   timeline.sort((a, b) => {
     const date = String(b.date || "").localeCompare(String(a.date || ""));
     if (date !== 0) return date;
@@ -172,11 +172,9 @@ async function brief() {
   });
 
   const news = { thailand: [], cambodia: [], international: [] };
-  for (const file of await listFiles(join(dataRoot, "news"), ".jsonl")) {
-    for (const article of await readJsonl(file)) {
-      const environment = newsEnvironmentKey(article.mediaEnvironment);
-      if (environment) news[environment].push(article);
-    }
+  for (const article of allNews) {
+    const environment = newsEnvironmentKey(article.mediaEnvironment);
+    if (environment) news[environment].push(article);
   }
 
   for (const values of Object.values(news)) {
@@ -491,11 +489,10 @@ function advisoryFindings(events, articles) {
 async function review(args) {
   const requestedId = args.find((value) => !value.startsWith("--")) || "";
   const validation = runWorkingValidator();
-  const registry = await loadArticleRegistry(dataRoot);
-  const allTimeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    allTimeline.push(...await readJsonl(file));
-  }
+  const [registry, allTimeline] = await Promise.all([
+    loadArticleRegistry(dataRoot),
+    readJsonlDir(join(dataRoot, "timeline")),
+  ]);
 
   let changedPaths = [];
   let timelineIds = [];
@@ -637,11 +634,10 @@ async function reconstruct(id, ref = "HEAD") {
 }
 
 async function checkTimes() {
-  const registry = await loadArticleRegistry(dataRoot);
-  const timeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    timeline.push(...await readJsonl(file));
-  }
+  const [registry, timeline] = await Promise.all([
+    loadArticleRegistry(dataRoot),
+    readJsonlDir(join(dataRoot, "timeline")),
+  ]);
   process.stdout.write(JSON.stringify({
     ...summarizeTimelineTimes(timeline),
     storedEvidenceTimeSupport: checkTimelineTimeSupport(timeline, registry.articles),
@@ -649,42 +645,39 @@ async function checkTimes() {
 }
 
 async function checkTimeProvenance() {
-  const registry = await loadArticleRegistry(dataRoot);
-  const timeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    timeline.push(...await readJsonl(file));
-  }
+  const [registry, timeline] = await Promise.all([
+    loadArticleRegistry(dataRoot),
+    readJsonlDir(join(dataRoot, "timeline")),
+  ]);
   process.stdout.write(JSON.stringify(checkTimelineTimeProvenance(timeline, registry.articles), null, 2) + "\n");
 }
 
 async function checkChronology() {
-  const registry = await loadArticleRegistry(dataRoot);
-  const timeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    timeline.push(...await readJsonl(file));
-  }
+  const [registry, timeline] = await Promise.all([
+    loadArticleRegistry(dataRoot),
+    readJsonlDir(join(dataRoot, "timeline")),
+  ]);
   process.stdout.write(JSON.stringify(checkTimelineChronology(timeline, registry.articles), null, 2) + "\n");
 }
 
 async function checkHumanitarian() {
-  const registry = await loadArticleRegistry(dataRoot);
-  const timeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    timeline.push(...await readJsonl(file));
-  }
+  const [registry, timeline] = await Promise.all([
+    loadArticleRegistry(dataRoot),
+    readJsonlDir(join(dataRoot, "timeline")),
+  ]);
   process.stdout.write(JSON.stringify(checkHumanitarianSummaryRisk(timeline, registry.articles), null, 2) + "\n");
 }
 
 async function checkReferences() {
-  const registry = await loadArticleRegistry(dataRoot);
-  const timeline = [];
-  for (const file of await listFiles(join(dataRoot, "timeline"), ".jsonl")) {
-    timeline.push(...await readJsonl(file));
-  }
-  const current = {};
-  for (const name of ["summary", "thailand", "cambodia", "impact"]) {
-    current[name] = await readJson(join(dataRoot, "current", `${name}.json`));
-  }
+  const [registry, timeline, summary, thailand, cambodia, impact] = await Promise.all([
+    loadArticleRegistry(dataRoot),
+    readJsonlDir(join(dataRoot, "timeline")),
+    readJson(join(dataRoot, "current", "summary.json")),
+    readJson(join(dataRoot, "current", "thailand.json")),
+    readJson(join(dataRoot, "current", "cambodia.json")),
+    readJson(join(dataRoot, "current", "impact.json")),
+  ]);
+  const current = { summary, thailand, cambodia, impact };
   process.stdout.write(JSON.stringify(checkReferenceCoverage({
     articles: registry.articles,
     timeline,

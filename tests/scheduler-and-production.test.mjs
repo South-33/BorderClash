@@ -354,3 +354,32 @@ test("side perspective summaries have no decorative wrapping quotes", () => {
   assert.doesNotMatch(dashboard, /“\{getPerspectiveSummary\(/u);
   assert.doesNotMatch(dashboard, /getPerspectiveSummary\([^)]*\)\}”/u);
 });
+
+test("buildSchedulerPlan property: holds dominate and armed plans strictly wake in the future across all 504 states", () => {
+  const nextRunValues = [
+    undefined, null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY,
+    NOW - 60 * MINUTE, NOW, NOW + 5 * MINUTE, NOW + 10 * MINUTE, NOW + 10 * MINUTE + 1, NOW + 24 * 60 * MINUTE,
+  ];
+  const controls = [{}, { paused: true }, { stopped: true }];
+  const runtimes = [
+    {}, { status: "published" }, { status: "running" }, { status: "resumable" },
+    { status: "ready" }, { status: "pending-publication" }, { status: "review" },
+  ];
+  for (const nextRunAt of nextRunValues) {
+    for (const isPaused of [false, true]) {
+      for (const control of controls) {
+        for (const runtime of runtimes) {
+          const plan = buildSchedulerPlan({ state: { nextRunAt, isPaused }, control, runtime, nowMs: NOW });
+          const shouldStop = Boolean(control.stopped || control.paused || isPaused || runtime.status === "review");
+          if (shouldStop) {
+            assert.equal(plan.action, "stop");
+            assert.equal(plan.runDue, false);
+          } else {
+            assert.equal(plan.action, "arm");
+            assert.ok(Number.isFinite(plan.wakeAt) && plan.wakeAt > NOW, `expected future wakeAt, got ${plan.wakeAt}`);
+          }
+        }
+      }
+    }
+  }
+});
