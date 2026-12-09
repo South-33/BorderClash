@@ -488,20 +488,24 @@ async function fetchWaybackSnapshot(requestedUrl, options = {}) {
     () => fetchEvidence(availUrl.href, { ...options, timeoutMs, maxBytes: 64 * 1024, waybackFallback: false }),
     spacingMs,
   );
+  let availAnswered = false;
   if (Buffer.isBuffer(availFetched?.body)) {
     try {
       const parsed = JSON.parse(availFetched.body.toString("utf8"));
-      const closest = parsed?.archived_snapshots?.closest;
-      if (closest?.available && String(closest?.status || "") === "200" && /^\d{14}$/u.test(String(closest?.timestamp || ""))) {
-        timestamp = String(closest.timestamp);
+      if (parsed && typeof parsed === "object" && parsed.archived_snapshots && typeof parsed.archived_snapshots === "object") {
+        availAnswered = true;
+        const closest = parsed.archived_snapshots.closest;
+        if (closest?.available && String(closest?.status || "") === "200" && /^\d{14}$/u.test(String(closest?.timestamp || ""))) {
+          timestamp = String(closest.timestamp);
+        }
       }
     } catch {
       // Fall through to CDX lookup.
     }
   }
 
-  // Secondary lookup: Wayback CDX API when availability API misses or errors.
-  if (!timestamp) {
+  // Secondary lookup: Wayback CDX API only when availability API errored or returned invalid JSON.
+  if (!timestamp && !availAnswered) {
     const cdxUrl = new URL("https://web.archive.org/cdx/search/cdx");
     cdxUrl.searchParams.set("url", requestedUrl);
     cdxUrl.searchParams.set("output", "json");

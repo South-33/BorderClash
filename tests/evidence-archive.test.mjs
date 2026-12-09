@@ -739,10 +739,7 @@ test("Wayback Machine fallback recovers 403-blocked sources with full provenance
         return new Response("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
       }
       if (url.startsWith("https://archive.org/wayback/available")) {
-        return new Response(JSON.stringify({ archived_snapshots: {} }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response("Service Unavailable", { status: 503 });
       }
       if (url.startsWith("https://web.archive.org/cdx/search/cdx")) {
         return new Response(JSON.stringify([
@@ -782,6 +779,31 @@ test("Wayback Machine fallback recovers 403-blocked sources with full provenance
     assert.equal(original.toString("utf8"), archivedHtml);
     const verified = await verifyArchiveCopy("wayback-story-001", roots);
     assert.equal(verified.ok, true);
+
+    // Clean empty availability response must NOT make a redundant CDX request.
+    let cdxCalls = 0;
+    const miss = await fetchEvidence("https://blocked.example.com/no-snapshot", {
+      lookupImpl: publicLookup,
+      waybackFallback: true,
+      fetchImpl: async (url) => {
+        if (url === "https://blocked.example.com/no-snapshot") {
+          return new Response("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
+        }
+        if (url.startsWith("https://archive.org/wayback/available")) {
+          return new Response(JSON.stringify({ archived_snapshots: {} }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (url.startsWith("https://web.archive.org/cdx/search/cdx")) {
+          cdxCalls += 1;
+          return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+        }
+        throw new Error(`unexpected url: ${url}`);
+      },
+    });
+    assert.equal(miss.status, "access-blocked");
+    assert.equal(cdxCalls, 0);
   } finally {
     await rm(roots.root, { recursive: true, force: true });
   }
