@@ -318,7 +318,7 @@ async function ingest(path, { localize = true } = {}) {
   }
   const candidates = await readCandidateFile(candidatePath);
   if (!Array.isArray(candidates) || candidates.length === 0) throw new Error("ingest candidate file is empty");
-  const results = await ingestCandidates(candidates, { dataRoot });
+  const results = await ingestCandidates(candidates, { dataRoot, waybackFallback: true });
   const usableCaptureStatuses = new Set(["captured-html", "captured-document", "captured-text"]);
   const evidenceGaps = results
     .filter(({ capture }) => capture?.status && !usableCaptureStatuses.has(capture.status))

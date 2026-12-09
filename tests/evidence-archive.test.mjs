@@ -738,6 +738,12 @@ test("Wayback Machine fallback recovers 403-blocked sources with full provenance
       if (url === "https://blocked.example.com/story/1") {
         return new Response("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
       }
+      if (url.startsWith("https://archive.org/wayback/available")) {
+        return new Response(JSON.stringify({ archived_snapshots: {} }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
       if (url.startsWith("https://web.archive.org/cdx/search/cdx")) {
         return new Response(JSON.stringify([
           ["timestamp", "original", "mimetype"],

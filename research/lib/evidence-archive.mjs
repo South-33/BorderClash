@@ -32,7 +32,8 @@ const MIN_USABLE_TEXT_LENGTH = 300;
 const ZSTD_COMPRESSION_LEVEL = 9;
 const WAYBACK_FALLBACK_STATUSES = new Set(["access-blocked", "transient-failure", "blocked-destination"]);
 const USABLE_CAPTURE_STATUSES = new Set(["captured-html", "captured-document", "captured-text"]);
-const WAYBACK_MIN_SPACING_MS = 1_500;
+const WAYBACK_MIN_SPACING_MS = 2_500;
+const WAYBACK_RATE_LIMIT_COOLDOWN_MS = 15_000;
 let waybackTail = Promise.resolve();
 let lastWaybackAt = 0;
 
@@ -41,7 +42,11 @@ function scheduleWayback(task, spacingMs = WAYBACK_MIN_SPACING_MS) {
     const waitMs = Math.max(0, lastWaybackAt + spacingMs - Date.now());
     if (waitMs > 0) await new Promise((resolvePromise) => setTimeout(resolvePromise, waitMs));
     lastWaybackAt = Date.now();
-    return task();
+    const result = await task();
+    if (spacingMs > 0 && (result?.httpStatus === 429 || result?.httpStatus === 503)) {
+      lastWaybackAt = Math.max(lastWaybackAt, Date.now() + WAYBACK_RATE_LIMIT_COOLDOWN_MS);
+    }
+    return result;
   };
   const next = waybackTail.then(run, run);
   waybackTail = next.then(() => {}, () => {});
@@ -472,39 +477,66 @@ function destinationFailureStatus(error) {
 
 async function fetchWaybackSnapshot(requestedUrl, options = {}) {
   const spacingMs = options.fetchImpl ? 0 : (options.waybackSpacingMs ?? WAYBACK_MIN_SPACING_MS);
-  return scheduleWayback(async () => {
   const timeoutMs = Math.min(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, 12_000);
-  const cdxUrl = new URL("https://web.archive.org/cdx/search/cdx");
-  cdxUrl.searchParams.set("url", requestedUrl);
-  cdxUrl.searchParams.set("output", "json");
-  cdxUrl.searchParams.set("filter", "statuscode:200");
-  cdxUrl.searchParams.set("limit", "-1");
-  cdxUrl.searchParams.set("fl", "timestamp,original,mimetype");
+  let timestamp = "";
+  let original = requestedUrl;
 
-  const cdxFetched = await fetchEvidence(cdxUrl.href, {
-    ...options,
-    timeoutMs,
-    maxBytes: 256 * 1024,
-    waybackFallback: false,
-  });
-  if (!Buffer.isBuffer(cdxFetched.body)) return null;
-  let rows;
-  try {
-    rows = JSON.parse(cdxFetched.body.toString("utf8"));
-  } catch {
-    return null;
+  // Primary lookup: archive.org availability API (fast and lightweight).
+  const availUrl = new URL("https://archive.org/wayback/available");
+  availUrl.searchParams.set("url", requestedUrl);
+  const availFetched = await scheduleWayback(
+    () => fetchEvidence(availUrl.href, { ...options, timeoutMs, maxBytes: 64 * 1024, waybackFallback: false }),
+    spacingMs,
+  );
+  if (Buffer.isBuffer(availFetched?.body)) {
+    try {
+      const parsed = JSON.parse(availFetched.body.toString("utf8"));
+      const closest = parsed?.archived_snapshots?.closest;
+      if (closest?.available && String(closest?.status || "") === "200" && /^\d{14}$/u.test(String(closest?.timestamp || ""))) {
+        timestamp = String(closest.timestamp);
+      }
+    } catch {
+      // Fall through to CDX lookup.
+    }
   }
-  if (!Array.isArray(rows) || rows.length < 2) return null;
-  const latest = rows[rows.length - 1];
-  const timestamp = String(latest?.[0] || "").trim();
-  const original = String(latest?.[1] || requestedUrl).trim();
-  if (!/^\d{14}$/u.test(timestamp)) return null;
+
+  // Secondary lookup: Wayback CDX API when availability API misses or errors.
+  if (!timestamp) {
+    const cdxUrl = new URL("https://web.archive.org/cdx/search/cdx");
+    cdxUrl.searchParams.set("url", requestedUrl);
+    cdxUrl.searchParams.set("output", "json");
+    cdxUrl.searchParams.set("filter", "statuscode:200");
+    cdxUrl.searchParams.set("limit", "-1");
+    cdxUrl.searchParams.set("fl", "timestamp,original,mimetype");
+
+    const cdxFetched = await scheduleWayback(
+      () => fetchEvidence(cdxUrl.href, { ...options, timeoutMs, maxBytes: 256 * 1024, waybackFallback: false }),
+      spacingMs,
+    );
+    if (Buffer.isBuffer(cdxFetched?.body)) {
+      try {
+        const rows = JSON.parse(cdxFetched.body.toString("utf8"));
+        if (Array.isArray(rows) && rows.length >= 2) {
+          const latest = rows[rows.length - 1];
+          const ts = String(latest?.[0] || "").trim();
+          if (/^\d{14}$/u.test(ts)) {
+            timestamp = ts;
+            original = String(latest?.[1] || requestedUrl).trim() || requestedUrl;
+          }
+        }
+      } catch {
+        // Ignore malformed CDX response.
+      }
+    }
+  }
+
+  if (!timestamp) return null;
 
   const waybackUrl = `https://web.archive.org/web/${timestamp}id_/${original}`;
-  const snapshot = await fetchEvidence(waybackUrl, {
-    ...options,
-    waybackFallback: false,
-  });
+  const snapshot = await scheduleWayback(
+    () => fetchEvidence(waybackUrl, { ...options, waybackFallback: false }),
+    spacingMs,
+  );
   if (!USABLE_CAPTURE_STATUSES.has(snapshot.status)) return null;
   return {
     ...snapshot,
@@ -514,7 +546,6 @@ async function fetchWaybackSnapshot(requestedUrl, options = {}) {
     waybackTimestamp: timestamp,
     waybackUrl,
   };
-  }, spacingMs);
 }
 
 function compressOriginalText(body) {
