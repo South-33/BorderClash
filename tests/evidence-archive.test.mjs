@@ -10,12 +10,14 @@ import {
 } from "node:zlib";
 import test from "node:test";
 import {
+  assertPublicHttpUrl,
   backfillArchive,
   captureArticle,
   extractOgImageUrl,
   extractReadableHtml,
   fetchEvidence,
   getArchiveStatus,
+  isPublicAddress,
   readCapturedOriginal,
   readEvidenceSnapshot,
   repairArchiveText,
@@ -821,5 +823,30 @@ test("repairArchiveText upgrades legacy gzip captures and getArchiveStatus/backf
     assert.deepEqual(status.recentFailures, []);
   } finally {
     await rm(roots.root, { recursive: true, force: true });
+  }
+});
+
+test("SSRF address guard property: blocks all non-public IPv4, IPv6, multicast, hex IPv4-mapped, and bracketed IPv6 URLs", async () => {
+  const nonPublic = [
+    "127.0.0.1", "127.0.0.2", "0.0.0.0", "10.0.0.1", "172.16.0.1", "172.31.255.255",
+    "192.168.1.1", "169.254.169.254", "100.64.0.1", "100.110.31.64", "224.0.0.1", "255.255.255.255",
+    "::1", "::", "fe80::1", "fc00::1", "fd12:3456::1", "ff02::1", "2001:db8::1", "64:ff9b::1", "100::1",
+    "::ffff:127.0.0.1", "::ffff:10.0.0.1", "::ffff:169.254.169.254", "::ffff:192.168.1.1",
+    "::ffff:7f00:1", "::ffff:a00:1", "::ffff:a9fe:a9fe", "::127.0.0.1", "2002:7f00:0001::1",
+  ];
+  for (const ip of nonPublic) {
+    assert.equal(isPublicAddress(ip), false, `expected ${ip} to be blocked`);
+  }
+  const publicIps = [
+    "93.184.216.34", "1.1.1.1", "8.8.8.8", "172.15.255.255", "172.32.0.1",
+    "2606:2800:220:1:248:1893:25c8:1946", "::ffff:93.184.216.34", "::ffff:5db8:d822",
+  ];
+  for (const ip of publicIps) {
+    assert.equal(isPublicAddress(ip), true, `expected ${ip} to be allowed`);
+  }
+  for (const url of ["http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://[::ffff:a9fe:a9fe]/latest/meta-data/"]) {
+    await assert.rejects(() => assertPublicHttpUrl(url, {
+      lookupImpl: async () => { throw new Error("DNS should not be called for IPv6 literals"); },
+    }), /non-public address/u);
   }
 });

@@ -160,14 +160,45 @@ function privateIpv4(address) {
   );
 }
 
+function expandIpv6(address) {
+  let value = address.toLowerCase().split("%")[0];
+  const v4Tail = value.match(/:(\d+\.\d+\.\d+\.\d+)$/u);
+  if (v4Tail) {
+    const octets = v4Tail[1].split(".").map(Number);
+    if (octets.length !== 4 || octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)) return null;
+    const hi = ((octets[0] << 8) | octets[1]).toString(16);
+    const lo = ((octets[2] << 8) | octets[3]).toString(16);
+    value = value.slice(0, value.length - v4Tail[1].length) + `${hi}:${lo}`;
+  }
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - (left.length + right.length);
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
+  const groups = [...left, ...Array(missing).fill("0"), ...right];
+  const hextets = groups.map((g) => (/^[0-9a-f]{1,4}$/u.test(g) ? Number.parseInt(g, 16) : -1));
+  return hextets.some((h) => h < 0) ? null : hextets;
+}
+
 function privateIpv6(address) {
-  const value = address.toLowerCase().split("%")[0];
-  if (value === "::" || value === "::1") return true;
-  if (/^(?:fc|fd)/u.test(value)) return true;
-  if (/^fe[89ab]/u.test(value)) return true;
-  if (value.startsWith("2001:db8:") || value === "2001:db8::") return true;
-  const mapped = value.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/u);
-  return mapped ? privateIpv4(mapped[1]) : false;
+  const h = expandIpv6(address);
+  if (!h) return true;
+  const firstFiveZero = h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0;
+  if (firstFiveZero && h[5] === 0) return true; // ::, ::1, and deprecated IPv4-compatible ::/96
+  if (firstFiveZero && h[5] === 0xffff) {
+    return privateIpv4(`${h[6] >> 8}.${h[6] & 0xff}.${h[7] >> 8}.${h[7] & 0xff}`);
+  }
+  if ((h[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
+  if ((h[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((h[0] & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+  if (h[0] === 0x0064 && h[1] === 0xff9b) return true; // 64:ff9b:: NAT64
+  if (h[0] === 0x0100 && h[1] === 0 && h[2] === 0 && h[3] === 0) return true; // 100::/64 discard
+  if (h[0] === 0x2001 && (h[1] === 0x0db8 || h[1] === 0x0000)) return true; // documentation & Teredo
+  if (h[0] === 0x2002) {
+    return privateIpv4(`${h[1] >> 8}.${h[1] & 0xff}.${h[2] >> 8}.${h[2] & 0xff}`); // 6to4
+  }
+  return false;
 }
 
 export function isPublicAddress(address) {
@@ -185,10 +216,11 @@ async function resolvePublicHttpUrl(value, { lookupImpl = dnsLookup } = {}) {
   if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
     throw new Error("evidence destination is not public");
   }
-  const literalFamily = isIP(url.hostname);
+  const literalHost = url.hostname.replace(/^\[|\]$/gu, "");
+  const literalFamily = isIP(literalHost);
   const addresses = literalFamily
-    ? [{ address: url.hostname, family: literalFamily }]
-    : await lookupImpl(url.hostname, { all: true, verbatim: true });
+    ? [{ address: literalHost, family: literalFamily }]
+    : await lookupImpl(literalHost, { all: true, verbatim: true });
   if (!Array.isArray(addresses) || addresses.length === 0 || addresses.some(({ address }) => !isPublicAddress(address))) {
     throw new Error("evidence destination resolves to a non-public address");
   }
@@ -965,21 +997,47 @@ export async function readEvidenceSnapshot(articleId, options = {}) {
   };
 }
 
+async function forEachConcurrent(items, limit, worker) {
+  let cursor = 0;
+  const count = Math.min(Math.max(1, limit), items.length);
+  await Promise.all(Array.from({ length: count }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      await worker(items[index], index);
+    }
+  }));
+}
+
 async function directoryStats(root) {
   const stats = { totalBytes: 0, files: 0, byExt: {} };
   if (!(await pathExists(root))) return stats;
-  async function walk(dir) {
-    for (const entry of await readdir(dir, { withFileTypes: true })) {
+  async function walkDir(dir) {
+    const entries = await readdir(dir, { withFileTypes: true });
+    await Promise.all(entries.map(async (entry) => {
       const fullPath = join(dir, entry.name);
-      if (entry.isDirectory()) { await walk(fullPath); continue; }
+      if (entry.isDirectory()) {
+        await walkDir(fullPath);
+      } else {
+        const { size } = await stat(fullPath);
+        stats.totalBytes += size;
+        stats.files += 1;
+        const ext = entry.name.includes(".") ? entry.name.slice(entry.name.lastIndexOf(".")) : "other";
+        stats.byExt[ext] = (stats.byExt[ext] || 0) + size;
+      }
+    }));
+  }
+  const topEntries = await readdir(root, { withFileTypes: true });
+  await forEachConcurrent(topEntries, 32, async (entry) => {
+    const fullPath = join(root, entry.name);
+    if (entry.isDirectory()) await walkDir(fullPath);
+    else {
       const { size } = await stat(fullPath);
       stats.totalBytes += size;
       stats.files += 1;
       const ext = entry.name.includes(".") ? entry.name.slice(entry.name.lastIndexOf(".")) : "other";
       stats.byExt[ext] = (stats.byExt[ext] || 0) + size;
     }
-  }
-  await walk(root);
+  });
   return stats;
 }
 
@@ -995,42 +1053,44 @@ export async function getArchiveStatus(articles, options = {}) {
   const recentFailures = [];
   let usableCanonical = 0, archivedCanonical = 0, orphanArchives = 0;
 
-  for (const id of entries) {
-    const isCanonical = canonicalIds.has(id);
-    if (isCanonical) archivedCanonical += 1; else orphanArchives += 1;
-    const manifest = await readManifest(join(archiveRoot, id, "manifest.json"));
-    const status = manifest?.latestStatus || "missing-manifest";
-    statusCounts[status] = (statusCounts[status] || 0) + 1;
-    const lastAttempt = (manifest?.attempts || []).at(-1);
-    const sourceKind = lastAttempt?.captureSource || "direct";
-    captureSourceCounts[sourceKind] = (captureSourceCounts[sourceKind] || 0) + 1;
-    if (isCanonical && USABLE_CAPTURE_STATUSES.has(status) && manifest?.latestCapture) {
-      usableCanonical += 1;
-    } else if (isCanonical) {
-      const url = lastAttempt?.finalUrl || lastAttempt?.requestedUrl || "";
-      let host = "";
-      try {
-        host = normalizedHost(new URL(url).hostname);
-      } catch {}
-      if (host) {
-        const entry = failingDomains.get(host) || { host, count: 0, statuses: {}, sampleError: "", sampleId: id };
-        entry.count += 1;
-        entry.statuses[status] = (entry.statuses[status] || 0) + 1;
-        if (!entry.sampleError && lastAttempt?.error) entry.sampleError = lastAttempt.error;
-        failingDomains.set(host, entry);
+  const [primaryStorage, backupStorage] = await Promise.all([
+    directoryStats(archiveRoot),
+    directoryStats(backupRoot),
+    forEachConcurrent(entries, 32, async (id) => {
+      const isCanonical = canonicalIds.has(id);
+      if (isCanonical) archivedCanonical += 1; else orphanArchives += 1;
+      const manifest = await readManifest(join(archiveRoot, id, "manifest.json"));
+      const status = manifest?.latestStatus || "missing-manifest";
+      statusCounts[status] = (statusCounts[status] || 0) + 1;
+      const lastAttempt = (manifest?.attempts || []).at(-1);
+      const sourceKind = lastAttempt?.captureSource || "direct";
+      captureSourceCounts[sourceKind] = (captureSourceCounts[sourceKind] || 0) + 1;
+      if (isCanonical && USABLE_CAPTURE_STATUSES.has(status) && manifest?.latestCapture) {
+        usableCanonical += 1;
+      } else if (isCanonical) {
+        const url = lastAttempt?.finalUrl || lastAttempt?.requestedUrl || "";
+        let host = "";
+        try {
+          host = normalizedHost(new URL(url).hostname);
+        } catch {}
+        if (host) {
+          const entry = failingDomains.get(host) || { host, count: 0, statuses: {}, sampleError: "", sampleId: id };
+          entry.count += 1;
+          entry.statuses[status] = (entry.statuses[status] || 0) + 1;
+          if (!entry.sampleError && lastAttempt?.error) entry.sampleError = lastAttempt.error;
+          failingDomains.set(host, entry);
+        }
+        recentFailures.push({
+          id,
+          updatedAt: manifest?.updatedAt || lastAttempt?.attemptedAt || 0,
+          status,
+          httpStatus: lastAttempt?.httpStatus ?? null,
+          error: lastAttempt?.error || "",
+          url,
+        });
       }
-      recentFailures.push({
-        id,
-        updatedAt: manifest?.updatedAt || lastAttempt?.attemptedAt || 0,
-        status,
-        httpStatus: lastAttempt?.httpStatus ?? null,
-        error: lastAttempt?.error || "",
-        url,
-      });
-    }
-  }
-
-  const [primaryStorage, backupStorage] = await Promise.all([directoryStats(archiveRoot), directoryStats(backupRoot)]);
+    }),
+  ]);
   return {
     archiveRoot,
     backupRoot,
@@ -1058,15 +1118,15 @@ export async function repairArchiveText(options = {}) {
     : [];
   let scanned = 0, upgradedToCaptured = 0, textRefreshed = 0, errors = 0;
 
-  for (const id of entries) {
+  await forEachConcurrent(entries, 16, async (id) => {
     const articleRoot = join(archiveRoot, id);
     const manifestPath = join(articleRoot, "manifest.json");
     const manifest = await readManifest(manifestPath);
-    if (!manifest?.latestCapture) continue;
+    if (!manifest?.latestCapture) return;
     const captureRoot = join(articleRoot, "captures", manifest.latestCapture);
     const metadataPath = join(captureRoot, "metadata.json");
     const metadata = await readManifest(metadataPath);
-    if (!metadata || !["text/html", "application/xhtml+xml"].includes(metadata.contentType)) continue;
+    if (!metadata || !["text/html", "application/xhtml+xml"].includes(metadata.contentType)) return;
     scanned += 1;
     try {
       const rawBody = await readCapturedOriginal(id, manifest.latestCapture, options);
@@ -1080,10 +1140,10 @@ export async function repairArchiveText(options = {}) {
       const statusChanged = !USABLE_CAPTURE_STATUSES.has(manifest.latestStatus) && nextStatus === "captured-html";
       const textChanged = Boolean(nextText) && nextText !== priorText;
       const ogChanged = Boolean(nextOgImage && nextOgImage !== metadata.ogImageUrl);
-      if (!statusChanged && !textChanged && !ogChanged) continue;
+      if (!statusChanged && !textChanged && !ogChanged) return;
       if (statusChanged) upgradedToCaptured += 1;
       if (textChanged) textRefreshed += 1;
-      if (dryRun) continue;
+      if (dryRun) return;
 
       const changedFiles = [relative(articleRoot, metadataPath)];
       if (textChanged) {
@@ -1106,7 +1166,7 @@ export async function repairArchiveText(options = {}) {
     } catch {
       errors += 1;
     }
-  }
+  });
   return { archiveRoot, dryRun, scanned, upgradedToCaptured, textRefreshed, errors };
 }
 
