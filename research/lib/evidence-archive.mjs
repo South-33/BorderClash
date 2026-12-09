@@ -30,10 +30,22 @@ const DEFAULT_MAX_REDIRECTS = 5;
 const MAX_ATTEMPTS_IN_MANIFEST = 100;
 const MIN_USABLE_TEXT_LENGTH = 300;
 const ZSTD_COMPRESSION_LEVEL = 9;
-const WAYBACK_FALLBACK_STATUSES = new Set(["access-blocked", "transient-failure", "blocked-destination"]);
+const WAYBACK_FALLBACK_STATUSES = new Set(["access-blocked", "transient-failure", "blocked-destination", "unusable-extraction"]);
 const USABLE_CAPTURE_STATUSES = new Set(["captured-html", "captured-document", "captured-text"]);
 const WAYBACK_MIN_SPACING_MS = 2_500;
 const WAYBACK_RATE_LIMIT_COOLDOWN_MS = 15_000;
+
+function isPublicWaybackCandidate(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const host = normalizedHost(parsed.hostname);
+    if (!host || !host.includes(".") || isIP(host)) return false;
+    return !host.endsWith(".localhost") && !host.endsWith(".local") && !host.endsWith(".internal");
+  } catch {
+    return false;
+  }
+}
 let waybackTail = Promise.resolve();
 let lastWaybackAt = 0;
 
@@ -575,6 +587,7 @@ export async function fetchEvidence(
 ) {
   const maybeWayback = async (failure) => {
     if (!waybackFallback || !WAYBACK_FALLBACK_STATUSES.has(failure.status)) return failure;
+    if (!isPublicWaybackCandidate(requestedUrl)) return failure;
     const recovered = await fetchWaybackSnapshot(requestedUrl, { fetchImpl, lookupImpl, timeoutMs, maxBytes, maxRedirects });
     return recovered || failure;
   };
@@ -708,7 +721,7 @@ export async function fetchEvidence(
       const decoded = decodeTextBody(decodedBody, contentTypeHeader);
       const html = decoded.text;
       const text = extractReadableHtml(html);
-      return {
+      const htmlResult = {
         ...result,
         status: text.length >= MIN_USABLE_TEXT_LENGTH ? "captured-html" : "unusable-extraction",
         canonicalUrl: extractCanonicalUrl(html, current.href),
@@ -717,6 +730,7 @@ export async function fetchEvidence(
         encoding: decoded.encoding,
         text,
       };
+      return htmlResult.status === "unusable-extraction" ? maybeWayback(htmlResult) : htmlResult;
     }
     if (contentType === "application/pdf") return { ...result, status: "captured-document" };
     if (contentType.startsWith("text/")) {
@@ -879,6 +893,7 @@ export async function storeEvidenceAttempt(articleId, fetched, options = {}) {
   return {
     articleId: id,
     status: fetched.status,
+    captureSource: fetched.captureSource || "direct",
     latestCapture: manifest.latestCapture || "",
     archiveRoot,
     backupRoot,
@@ -890,8 +905,7 @@ export async function captureArticle(article, options = {}) {
   const { archiveRoot } = archiveRoots(options);
   const manifestPath = join(archiveRoot, id, "manifest.json");
   const existing = await readManifest(manifestPath);
-  const usable = new Set(["captured-html", "captured-document", "captured-text"]);
-  if (!options.force && existing && usable.has(existing.latestStatus) && existing.latestCapture) {
+  if (!options.force && existing && USABLE_CAPTURE_STATUSES.has(existing.latestStatus) && existing.latestCapture) {
     return { articleId: id, status: existing.latestStatus, latestCapture: existing.latestCapture, reused: true };
   }
   const fetched = await fetchEvidence(article.sourceUrl, options);
@@ -1129,12 +1143,9 @@ export async function repairArchiveText(options = {}) {
         manifest.latestStatus = nextStatus;
         manifest.updatedAt = Number(options.now ?? Date.now());
         await writeJson(manifestPath, manifest);
+        changedFiles.push("manifest.json");
       }
-      const backupArticleRoot = join(backupRoot, id);
-      await syncBackup(articleRoot, backupArticleRoot, changedFiles);
-      if (statusChanged) {
-        await writeJson(join(backupArticleRoot, "manifest.json"), manifest);
-      }
+      await syncBackup(articleRoot, join(backupRoot, id), changedFiles);
     } catch {
       errors += 1;
     }
@@ -1172,7 +1183,7 @@ export async function backfillArchive(articles, options = {}) {
     failed: 0,
     statusCounts: {},
   };
-  let cursor = 0;
+  let remaining = queue.length;
 
   const pickNext = () => {
     const now = Date.now();
@@ -1184,15 +1195,14 @@ export async function backfillArchive(articles, options = {}) {
       if (hostBusy.has(host)) continue;
       if ((hostReadyAt.get(host) || 0) > now) continue;
       queue[i] = null;
+      remaining -= 1;
       return { article: item, host };
     }
     return null;
   };
 
-  const hasRemaining = () => queue.some(Boolean);
-
   async function worker() {
-    while (hasRemaining()) {
+    while (remaining > 0) {
       const picked = pickNext();
       if (!picked) {
         await new Promise((r) => setTimeout(r, 150));
@@ -1200,23 +1210,22 @@ export async function backfillArchive(articles, options = {}) {
       }
       const { article, host } = picked;
       hostBusy.add(host);
+      let lastStatus = "error";
       try {
         const result = await captureArticle(article, {
           ...options,
           force: retryFailed,
           waybackFallback,
         });
+        lastStatus = result.status;
         summary.completed += 1;
         summary.statusCounts[result.status] = (summary.statusCounts[result.status] || 0) + 1;
         if (USABLE_CAPTURE_STATUSES.has(result.status)) {
           summary.captured += 1;
-          const snap = await readEvidenceSnapshot(article.id, options);
-          if (snap.metadata?.captureSource === "wayback") summary.waybackRecovered += 1;
+          if (result.captureSource === "wayback") summary.waybackRecovered += 1;
         } else {
           summary.failed += 1;
         }
-        cursor += 1;
-        if (onProgress) onProgress({ index: cursor, total: summary.selected, articleId: article.id, status: result.status, summary });
       } catch {
         summary.completed += 1;
         summary.failed += 1;
@@ -1224,6 +1233,7 @@ export async function backfillArchive(articles, options = {}) {
       } finally {
         hostBusy.delete(host);
         hostReadyAt.set(host, Date.now() + hostDelayMs);
+        if (onProgress) onProgress({ index: summary.completed, total: summary.selected, articleId: article.id, status: lastStatus, summary });
       }
     }
   }

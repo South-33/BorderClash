@@ -127,7 +127,7 @@ function Test-SharedCredentialReady {
 function Invoke-PendingDeliveryCheck {
     if (-not (Test-Path -LiteralPath $pendingPublicationPath)) { return }
     $runner = Join-Path $repoRoot "research\automation\run-cycle.ps1"
-    & $script:ResearchShell -NoProfile -ExecutionPolicy Bypass -File $runner -Publish -RemoteName $RemoteName -ScheduledTargetAt 0 -DeliveryTimeoutSeconds 0
+    & $script:ResearchShell -NoProfile -ExecutionPolicy Bypass -File $runner -Publish -RemoteName $RemoteName -DeliveryTimeoutSeconds 0
 }
 
 # The planner owns all due/hold/recovery timing. A boot-time service start and

@@ -804,6 +804,39 @@ test("Wayback Machine fallback recovers 403-blocked sources with full provenance
     });
     assert.equal(miss.status, "access-blocked");
     assert.equal(cdxCalls, 0);
+
+    // Private/internal targets must never be sent to Wayback Machine.
+    let waybackLeakCalls = 0;
+    const privateBlocked = await fetchEvidence("http://127.0.0.1/internal-secret", {
+      lookupImpl: publicLookup,
+      waybackFallback: true,
+      fetchImpl: async () => {
+        waybackLeakCalls += 1;
+        throw new Error("should not call Wayback for private target");
+      },
+    });
+    assert.equal(privateBlocked.status, "blocked-destination");
+    assert.equal(waybackLeakCalls, 0);
+
+    // Soft-404 / JS-stub unusable-extraction should recover via Wayback when enabled.
+    const stubRecovered = await fetchEvidence("https://stub.example.com/deleted", {
+      lookupImpl: publicLookup,
+      waybackFallback: true,
+      fetchImpl: async (url) => {
+        if (url === "https://stub.example.com/deleted") return htmlResponse("<html><body><p>Enable JavaScript</p></body></html>");
+        if (url.startsWith("https://archive.org/wayback/available")) {
+          return new Response(JSON.stringify({
+            archived_snapshots: { closest: { available: true, status: "200", timestamp: "20261202100000" } },
+          }), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        if (url === "https://web.archive.org/web/20261202100000id_/https://stub.example.com/deleted") {
+          return htmlResponse(archivedHtml);
+        }
+        throw new Error(`unexpected url: ${url}`);
+      },
+    });
+    assert.equal(stubRecovered.status, "captured-html");
+    assert.equal(stubRecovered.captureSource, "wayback");
   } finally {
     await rm(roots.root, { recursive: true, force: true });
   }

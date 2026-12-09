@@ -612,18 +612,9 @@ async function archiveBackfill(args) {
   const hostDelayMs = flagValue("--delay-ms") ? Number(flagValue("--delay-ms")) : 400;
   const retryFailed = args.includes("--retry-failed");
   const waybackFallback = args.includes("--wayback");
-  const monthsRaw = flagValue("--months");
-  const monthFilter = monthsRaw ? new Set(monthsRaw.split(",").map((m) => m.trim()).filter(Boolean)) : null;
 
   const registry = await loadArticleRegistry(dataRoot);
-  let articles = registry.articles;
-  if (monthFilter) {
-    articles = articles.filter((article) => {
-      const month = String(article._file || "").replace(/\.jsonl$/u, "");
-      return monthFilter.has(month);
-    });
-  }
-  const result = await backfillArchive(articles, {
+  const result = await backfillArchive(registry.articles, {
     limit,
     concurrency,
     hostDelayMs,
