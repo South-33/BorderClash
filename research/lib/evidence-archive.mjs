@@ -322,9 +322,7 @@ export function extractOgImageUrl(html, finalUrl) {
     try {
       const resolved = final ? new URL(content, final) : new URL(content);
       if (["http:", "https:"].includes(resolved.protocol)) return resolved.href;
-    } catch {
-      // Ignore malformed og:image URLs.
-    }
+    } catch {}
   }
   return "";
 }
@@ -490,65 +488,25 @@ function destinationFailureStatus(error) {
 async function fetchWaybackSnapshot(requestedUrl, options = {}) {
   const spacingMs = options.fetchImpl ? 0 : (options.waybackSpacingMs ?? WAYBACK_MIN_SPACING_MS);
   const timeoutMs = Math.min(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, 12_000);
-  let timestamp = "";
-  let original = requestedUrl;
-
-  // Primary lookup: archive.org availability API (fast and lightweight).
   const availUrl = new URL("https://archive.org/wayback/available");
   availUrl.searchParams.set("url", requestedUrl);
   const availFetched = await scheduleWayback(
     () => fetchEvidence(availUrl.href, { ...options, timeoutMs, maxBytes: 64 * 1024, waybackFallback: false }),
     spacingMs,
   );
-  let availAnswered = false;
-  if (Buffer.isBuffer(availFetched?.body)) {
-    try {
-      const parsed = JSON.parse(availFetched.body.toString("utf8"));
-      if (parsed && typeof parsed === "object" && parsed.archived_snapshots && typeof parsed.archived_snapshots === "object") {
-        availAnswered = true;
-        const closest = parsed.archived_snapshots.closest;
-        if (closest?.available && String(closest?.status || "") === "200" && /^\d{14}$/u.test(String(closest?.timestamp || ""))) {
-          timestamp = String(closest.timestamp);
-        }
-      }
-    } catch {
-      // Fall through to CDX lookup.
+  if (!Buffer.isBuffer(availFetched?.body)) return null;
+  let timestamp = "";
+  try {
+    const closest = JSON.parse(availFetched.body.toString("utf8"))?.archived_snapshots?.closest;
+    if (closest?.available && String(closest.status || "") === "200" && /^\d{14}$/u.test(String(closest.timestamp || ""))) {
+      timestamp = String(closest.timestamp);
     }
+  } catch {
+    return null;
   }
-
-  // Secondary lookup: Wayback CDX API only when availability API errored or returned invalid JSON.
-  if (!timestamp && !availAnswered) {
-    const cdxUrl = new URL("https://web.archive.org/cdx/search/cdx");
-    cdxUrl.searchParams.set("url", requestedUrl);
-    cdxUrl.searchParams.set("output", "json");
-    cdxUrl.searchParams.set("filter", "statuscode:200");
-    cdxUrl.searchParams.set("limit", "-1");
-    cdxUrl.searchParams.set("fl", "timestamp,original,mimetype");
-
-    const cdxFetched = await scheduleWayback(
-      () => fetchEvidence(cdxUrl.href, { ...options, timeoutMs, maxBytes: 256 * 1024, waybackFallback: false }),
-      spacingMs,
-    );
-    if (Buffer.isBuffer(cdxFetched?.body)) {
-      try {
-        const rows = JSON.parse(cdxFetched.body.toString("utf8"));
-        if (Array.isArray(rows) && rows.length >= 2) {
-          const latest = rows[rows.length - 1];
-          const ts = String(latest?.[0] || "").trim();
-          if (/^\d{14}$/u.test(ts)) {
-            timestamp = ts;
-            original = String(latest?.[1] || requestedUrl).trim() || requestedUrl;
-          }
-        }
-      } catch {
-        // Ignore malformed CDX response.
-      }
-    }
-  }
-
   if (!timestamp) return null;
 
-  const waybackUrl = `https://web.archive.org/web/${timestamp}id_/${original}`;
+  const waybackUrl = `https://web.archive.org/web/${timestamp}id_/${requestedUrl}`;
   const snapshot = await scheduleWayback(
     () => fetchEvidence(waybackUrl, { ...options, waybackFallback: false }),
     spacingMs,
@@ -557,7 +515,7 @@ async function fetchWaybackSnapshot(requestedUrl, options = {}) {
   return {
     ...snapshot,
     requestedUrl,
-    finalUrl: original,
+    finalUrl: requestedUrl,
     captureSource: "wayback",
     waybackTimestamp: timestamp,
     waybackUrl,
@@ -566,10 +524,11 @@ async function fetchWaybackSnapshot(requestedUrl, options = {}) {
 
 function compressOriginalText(body) {
   if (typeof zstdCompressSync === "function") {
-    const compressed = zstdCompressSync(body, {
-      params: { [zlibConstants.ZSTD_c_compressionLevel]: ZSTD_COMPRESSION_LEVEL },
-    });
-    return { filename: "original.zst", compression: "zstd", data: compressed };
+    return {
+      filename: "original.zst",
+      compression: "zstd",
+      data: zstdCompressSync(body, { params: { [zlibConstants.ZSTD_c_compressionLevel]: ZSTD_COMPRESSION_LEVEL } }),
+    };
   }
   return { filename: "original.gz", compression: "gzip", data: gzipSync(body) };
 }
@@ -1012,15 +971,12 @@ async function directoryStats(root) {
   async function walk(dir) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const fullPath = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        await walk(fullPath);
-      } else {
-        const info = await stat(fullPath);
-        stats.totalBytes += info.size;
-        stats.files += 1;
-        const ext = entry.name.includes(".") ? entry.name.slice(entry.name.lastIndexOf(".")) : "other";
-        stats.byExt[ext] = (stats.byExt[ext] || 0) + info.size;
-      }
+      if (entry.isDirectory()) { await walk(fullPath); continue; }
+      const { size } = await stat(fullPath);
+      stats.totalBytes += size;
+      stats.files += 1;
+      const ext = entry.name.includes(".") ? entry.name.slice(entry.name.lastIndexOf(".")) : "other";
+      stats.byExt[ext] = (stats.byExt[ext] || 0) + size;
     }
   }
   await walk(root);
@@ -1031,20 +987,16 @@ export async function getArchiveStatus(articles, options = {}) {
   const { archiveRoot, backupRoot } = archiveRoots(options);
   const canonicalIds = new Set(articles.map((article) => article.id));
   const entries = (await pathExists(archiveRoot))
-    ? (await readdir(archiveRoot, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+    ? (await readdir(archiveRoot, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name)
     : [];
-  const archivedSet = new Set(entries);
   const statusCounts = {};
   const captureSourceCounts = {};
   const failingDomains = new Map();
-  let usableCanonical = 0;
-  let archivedCanonical = 0;
-  let orphanArchives = 0;
+  let usableCanonical = 0, archivedCanonical = 0, orphanArchives = 0;
 
   for (const id of entries) {
     const isCanonical = canonicalIds.has(id);
-    if (isCanonical) archivedCanonical += 1;
-    else orphanArchives += 1;
+    if (isCanonical) archivedCanonical += 1; else orphanArchives += 1;
     const manifest = await readManifest(join(archiveRoot, id, "manifest.json"));
     const status = manifest?.latestStatus || "missing-manifest";
     statusCounts[status] = (statusCounts[status] || 0) + 1;
@@ -1054,22 +1006,14 @@ export async function getArchiveStatus(articles, options = {}) {
     if (isCanonical && USABLE_CAPTURE_STATUSES.has(status) && manifest?.latestCapture) {
       usableCanonical += 1;
     } else if (isCanonical) {
-      const url = lastAttempt?.finalUrl || lastAttempt?.requestedUrl || "";
       try {
-        const host = normalizedHost(new URL(url).hostname);
+        const host = normalizedHost(new URL(lastAttempt?.finalUrl || lastAttempt?.requestedUrl || "").hostname);
         if (host) failingDomains.set(host, (failingDomains.get(host) || 0) + 1);
-      } catch {
-        // Ignore malformed URLs in failure aggregation.
-      }
+      } catch {}
     }
   }
 
-  const unarchivedCanonical = articles.filter((article) => !archivedSet.has(article.id)).length;
-  const [primaryStorage, backupStorage] = await Promise.all([
-    directoryStats(archiveRoot),
-    directoryStats(backupRoot),
-  ]);
-
+  const [primaryStorage, backupStorage] = await Promise.all([directoryStats(archiveRoot), directoryStats(backupRoot)]);
   return {
     archiveRoot,
     backupRoot,
@@ -1077,16 +1021,13 @@ export async function getArchiveStatus(articles, options = {}) {
     archivedCanonical,
     usableCanonical,
     usablePercent: articles.length ? Math.round((usableCanonical / articles.length) * 1000) / 10 : 0,
-    unarchivedCanonical,
+    unarchivedCanonical: canonicalIds.size - archivedCanonical,
     orphanArchives,
     statusCounts,
     captureSourceCounts,
     primaryStorage,
     backupStorage,
-    topFailingDomains: [...failingDomains.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 12)
-      .map(([host, count]) => ({ host, count })),
+    topFailingDomains: [...failingDomains.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([host, count]) => ({ host, count })),
   };
 }
 
@@ -1094,12 +1035,9 @@ export async function repairArchiveText(options = {}) {
   const { archiveRoot, backupRoot } = archiveRoots(options);
   const dryRun = Boolean(options.dryRun);
   const entries = (await pathExists(archiveRoot))
-    ? (await readdir(archiveRoot, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+    ? (await readdir(archiveRoot, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name)
     : [];
-  let scanned = 0;
-  let upgradedToCaptured = 0;
-  let textRefreshed = 0;
-  let errors = 0;
+  let scanned = 0, upgradedToCaptured = 0, textRefreshed = 0, errors = 0;
 
   for (const id of entries) {
     const articleRoot = join(archiveRoot, id);
@@ -1114,8 +1052,7 @@ export async function repairArchiveText(options = {}) {
     try {
       const rawBody = await readCapturedOriginal(id, manifest.latestCapture, options);
       const { body: decodedBody } = decodeContentBody(rawBody, metadata.contentEncoding || "", DEFAULT_MAX_BYTES);
-      const decoded = decodeTextBody(decodedBody, metadata.contentType + (metadata.encoding ? `; charset=${metadata.encoding}` : ""));
-      const html = decoded.text;
+      const html = decodeTextBody(decodedBody, metadata.contentType + (metadata.encoding ? `; charset=${metadata.encoding}` : "")).text;
       const nextText = extractReadableHtml(html);
       const nextStatus = nextText.length >= MIN_USABLE_TEXT_LENGTH ? "captured-html" : "unusable-extraction";
       const textPath = join(captureRoot, "text.txt");
@@ -1124,26 +1061,22 @@ export async function repairArchiveText(options = {}) {
       const statusChanged = !USABLE_CAPTURE_STATUSES.has(manifest.latestStatus) && nextStatus === "captured-html";
       const textChanged = Boolean(nextText) && nextText !== priorText;
       const ogChanged = Boolean(nextOgImage && nextOgImage !== metadata.ogImageUrl);
-
       if (!statusChanged && !textChanged && !ogChanged) continue;
       if (statusChanged) upgradedToCaptured += 1;
       if (textChanged) textRefreshed += 1;
       if (dryRun) continue;
 
-      const changedFiles = [];
+      const changedFiles = [relative(articleRoot, metadataPath)];
       if (textChanged) {
         await writeFile(textPath, nextText + "\n", "utf8");
         changedFiles.push(relative(articleRoot, textPath));
       }
-      const updatedMetadata = {
+      await writeJson(metadataPath, {
         ...metadata,
         ...(statusChanged ? { status: nextStatus } : {}),
         ...(nextOgImage ? { ogImageUrl: nextOgImage } : {}),
         textLength: nextText.length,
-      };
-      await writeJson(metadataPath, updatedMetadata);
-      changedFiles.push(relative(articleRoot, metadataPath));
-
+      });
       if (statusChanged) {
         manifest.latestStatus = nextStatus;
         manifest.updatedAt = Number(options.now ?? Date.now());
@@ -1155,7 +1088,6 @@ export async function repairArchiveText(options = {}) {
       errors += 1;
     }
   }
-
   return { archiveRoot, dryRun, scanned, upgradedToCaptured, textRefreshed, errors };
 }
 
@@ -1171,23 +1103,14 @@ export async function backfillArchive(articles, options = {}) {
   const queue = [];
   for (const article of articles) {
     const manifest = await readManifest(join(archiveRoot, article.id, "manifest.json"));
-    const alreadyUsable = Boolean(manifest && USABLE_CAPTURE_STATUSES.has(manifest.latestStatus) && manifest.latestCapture);
-    if (alreadyUsable) continue;
-    if (manifest && !retryFailed) continue;
+    if (manifest && ((USABLE_CAPTURE_STATUSES.has(manifest.latestStatus) && manifest.latestCapture) || !retryFailed)) continue;
     queue.push(article);
     if (queue.length >= limit) break;
   }
 
   const hostBusy = new Set();
   const hostReadyAt = new Map();
-  const summary = {
-    selected: queue.length,
-    completed: 0,
-    captured: 0,
-    waybackRecovered: 0,
-    failed: 0,
-    statusCounts: {},
-  };
+  const summary = { selected: queue.length, completed: 0, captured: 0, waybackRecovered: 0, failed: 0, statusCounts: {} };
   let remaining = queue.length;
 
   const pickNext = () => {
@@ -1197,8 +1120,7 @@ export async function backfillArchive(articles, options = {}) {
       if (!item) continue;
       let host = "default";
       try { host = normalizedHost(new URL(item.sourceUrl).hostname) || "default"; } catch {}
-      if (hostBusy.has(host)) continue;
-      if ((hostReadyAt.get(host) || 0) > now) continue;
+      if (hostBusy.has(host) || (hostReadyAt.get(host) || 0) > now) continue;
       queue[i] = null;
       remaining -= 1;
       return { article: item, host };
@@ -1209,21 +1131,13 @@ export async function backfillArchive(articles, options = {}) {
   async function worker() {
     while (remaining > 0) {
       const picked = pickNext();
-      if (!picked) {
-        await new Promise((r) => setTimeout(r, 150));
-        continue;
-      }
+      if (!picked) { await new Promise((r) => setTimeout(r, 150)); continue; }
       const { article, host } = picked;
       hostBusy.add(host);
       let lastStatus = "error";
       try {
-        const result = await captureArticle(article, {
-          ...options,
-          force: retryFailed,
-          waybackFallback,
-        });
+        const result = await captureArticle(article, { ...options, force: retryFailed, waybackFallback });
         lastStatus = result.status;
-        summary.completed += 1;
         summary.statusCounts[result.status] = (summary.statusCounts[result.status] || 0) + 1;
         if (USABLE_CAPTURE_STATUSES.has(result.status)) {
           summary.captured += 1;
@@ -1232,10 +1146,10 @@ export async function backfillArchive(articles, options = {}) {
           summary.failed += 1;
         }
       } catch {
-        summary.completed += 1;
         summary.failed += 1;
         summary.statusCounts["error"] = (summary.statusCounts["error"] || 0) + 1;
       } finally {
+        summary.completed += 1;
         hostBusy.delete(host);
         hostReadyAt.set(host, Date.now() + hostDelayMs);
         if (onProgress) onProgress({ index: summary.completed, total: summary.selected, articleId: article.id, status: lastStatus, summary });

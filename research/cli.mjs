@@ -563,7 +563,7 @@ async function review(args) {
 
 async function captureChanged(baseRef) {
   if (!baseRef) throw new Error("capture-changed requires a base Git ref");
-  const results = await captureChangedArticles(baseRef, { dataRoot });
+  const results = await captureChangedArticles(baseRef, { dataRoot, waybackFallback: true });
   const identityConflicts = results.filter(({ status }) => status === "identity-conflict");
   const failures = results.filter(({ status }) => !["captured-html", "captured-document", "captured-text"].includes(status));
   process.stdout.write(JSON.stringify({
