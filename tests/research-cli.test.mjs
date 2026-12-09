@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { EOL, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
@@ -642,6 +642,65 @@ test("ingest reports the isolated workspace when its candidate file is missing",
     assert.equal(error.error, "ingest candidate file not found");
     assert.equal(error.workspace, root);
     assert.equal(error.path, resolve(root, ".work", "candidates.json"));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("generated cycle context stays compact enough for AGY file reads", () => {
+  const result = spawnSync(process.execPath, ["research/cli.mjs", "context"], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Orientation only: this is revisable working memory, not scope or authority/u);
+  assert.doesNotMatch(result.stdout, /## Goal/u, "live context should not duplicate the canonical guide");
+  assert.match(result.stdout, /^Now: \d{4}-\d{2}-\d{2}T/mu);
+  assert.match(result.stdout, /data\/current\/\{summary,thailand,cambodia,impact\}\.json/u);
+  assert.match(result.stdout, /data\/\{timeline,news\}\/YYYY-MM\.jsonl/u);
+  const productionText = result.stdout.trimEnd().split(/\r?\n/u).join(EOL) + EOL;
+  assert.ok(Buffer.byteLength(productionText, "utf8") <= 10000, `cycle context too large: ${Buffer.byteLength(productionText, "utf8")} bytes`);
+  assert.doesNotMatch(result.stdout, /https?:\/\//u, "cycle context should keep source URLs on demand");
+});
+
+test("review scopes advisory diagnostics to timeline records changed since the cycle base", async () => {
+  const root = await mkdtemp(join(tmpdir(), "borderclash-review-"));
+  const repoRoot = resolve(".");
+  const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  try {
+    await Promise.all([
+      cp(join(repoRoot, "data"), join(root, "data"), { recursive: true }),
+      cp(join(repoRoot, "research"), join(root, "research"), { recursive: true }),
+    ]);
+    git(root, ["init", "--quiet"]);
+    git(root, ["config", "user.name", "Test"]);
+    git(root, ["config", "user.email", "test@example.invalid"]);
+    git(root, ["add", "data"]);
+    git(root, ["commit", "--quiet", "-m", "fixture"]);
+    const baseHead = git(root, ["rev-parse", "HEAD"]);
+    await mkdir(join(root, ".work"), { recursive: true });
+    await writeFile(join(root, ".work", "CYCLE_RUN.json"), JSON.stringify({ runId: "test", baseHead }), "utf8");
+
+    const timelinePath = join(root, "data", "timeline", "2026-11.jsonl");
+    const lines = (await readFile(timelinePath, "utf8")).trim().split(/\r?\n/u);
+    const first = JSON.parse(lines[0]);
+    first.description = first.description + " ";
+    lines[0] = JSON.stringify(first);
+    await writeFile(timelinePath, lines.join("\n") + "\n", "utf8");
+
+    const result = spawnSync(process.execPath, ["research/cli.mjs", "review"], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const output = JSON.parse(result.stdout);
+    assert.equal(output.readOnly, true);
+    assert.ok(output.scope.changedPaths.includes("data/timeline/2026-11.jsonl"));
+    assert.deepEqual(output.scope.changedTimelineIds, [first.id]);
+    assert.deepEqual(output.scope.removedTimelineIds, []);
+    assert.ok(output.objectiveChecks.some((value) => value.includes("script contamination")));
+    assert.ok(output.objectiveChecks.some((value) => value.includes("numeric fidelity")));
+    assert.ok(Array.isArray(output.advisories));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

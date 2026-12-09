@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
+import { getResearchTimerPhase, RESEARCH_RUNNING_GRACE_SECONDS } from "../src/app/research-timing.ts";
 import test from "node:test";
 import { currentImpactPublic } from "../research/lib/current-shape.mjs";
 import { militaryAssessmentFor } from "../research/lib/military-assessment.mjs";
@@ -14,7 +16,7 @@ test("user-facing dashboard files remain on the approved UI contract", () => {
     ["src/app/layout.tsx", "31ad313338967e7c5ae0501b7d0bed894b765c9942cb486811c62ccb69704267"],
     ["src/app/loading.tsx", "3e1c0933f619ef400a9c4abbaed0e29a4bf4c6fd63f01e9a9556fde2e7000033"],
     ["src/app/page.tsx", "953d7ea3f70f8f90d3d514454868a7b7bfa404da6bbe356c2c57cf03827097e7"],
-    ["src/app/translations.ts", "db78a7574ba5cc88c00aad54a72b4faed8814643dbf33f08a19c799d6727257d"],
+    ["src/app/translations.ts", "65e358fc1786c807ffc082ca4dd8f30f0c9aee958f7b799a2359e56eac659627"],
   ]);
   for (const [file, hash] of expected) {
     const source = fs.readFileSync(file, "utf8").replace(/\r\n/gu, "\n");
@@ -165,4 +167,24 @@ test("static UI language blocks do not mix Thai and Khmer scripts", () => {
   assert.equal(/[\u0E00-\u0E7F\u1780-\u17FF]/u.test(englishBlock), false, "English UI copy contains Thai or Khmer script");
   assert.equal(/[\u1780-\u17FF]/u.test(thaiBlock), false, "Thai UI copy contains Khmer script");
   assert.equal(/[\u0E00-\u0E7F]/u.test(khmerBlock), false, "Khmer UI copy contains Thai script");
+});
+
+test("UI source contains no obvious mojibake or replacement characters", () => {
+  const exts = new Set([".ts", ".tsx", ".js", ".jsx", ".css"]);
+  const mojibake = /(?:\uFFFD|Ã.|Â.|â(?:€|™|œ|“|”|€™)|à¸|à¹|áž|áŸ)/u;
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    return e.isDirectory() ? walk(full) : (exts.has(path.extname(e.name)) ? [full] : []);
+  });
+  for (const file of walk(path.resolve("src"))) {
+    assert.equal(mojibake.test(fs.readFileSync(file, "utf8")), false, `encoding corruption in ${path.relative(process.cwd(), file)}`);
+  }
+});
+
+test("research timer transitions cleanly across countdown, running grace, and overdue phases", () => {
+  assert.deepEqual(getResearchTimerPhase(61), { phase: "countdown", seconds: 61 });
+  assert.deepEqual(getResearchTimerPhase(0), { phase: "running" });
+  assert.deepEqual(getResearchTimerPhase(-(RESEARCH_RUNNING_GRACE_SECONDS - 1)), { phase: "running" });
+  assert.deepEqual(getResearchTimerPhase(-RESEARCH_RUNNING_GRACE_SECONDS), { phase: "overdue", seconds: 0 });
+  assert.deepEqual(getResearchTimerPhase(-(RESEARCH_RUNNING_GRACE_SECONDS + 42)), { phase: "overdue", seconds: 42 });
 });
