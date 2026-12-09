@@ -992,6 +992,7 @@ export async function getArchiveStatus(articles, options = {}) {
   const statusCounts = {};
   const captureSourceCounts = {};
   const failingDomains = new Map();
+  const recentFailures = [];
   let usableCanonical = 0, archivedCanonical = 0, orphanArchives = 0;
 
   for (const id of entries) {
@@ -1006,10 +1007,26 @@ export async function getArchiveStatus(articles, options = {}) {
     if (isCanonical && USABLE_CAPTURE_STATUSES.has(status) && manifest?.latestCapture) {
       usableCanonical += 1;
     } else if (isCanonical) {
+      const url = lastAttempt?.finalUrl || lastAttempt?.requestedUrl || "";
+      let host = "";
       try {
-        const host = normalizedHost(new URL(lastAttempt?.finalUrl || lastAttempt?.requestedUrl || "").hostname);
-        if (host) failingDomains.set(host, (failingDomains.get(host) || 0) + 1);
+        host = normalizedHost(new URL(url).hostname);
       } catch {}
+      if (host) {
+        const entry = failingDomains.get(host) || { host, count: 0, statuses: {}, sampleError: "", sampleId: id };
+        entry.count += 1;
+        entry.statuses[status] = (entry.statuses[status] || 0) + 1;
+        if (!entry.sampleError && lastAttempt?.error) entry.sampleError = lastAttempt.error;
+        failingDomains.set(host, entry);
+      }
+      recentFailures.push({
+        id,
+        updatedAt: manifest?.updatedAt || lastAttempt?.attemptedAt || 0,
+        status,
+        httpStatus: lastAttempt?.httpStatus ?? null,
+        error: lastAttempt?.error || "",
+        url,
+      });
     }
   }
 
@@ -1017,6 +1034,7 @@ export async function getArchiveStatus(articles, options = {}) {
   return {
     archiveRoot,
     backupRoot,
+    backupInSync: primaryStorage.totalBytes === backupStorage.totalBytes && primaryStorage.files === backupStorage.files,
     canonicalArticles: articles.length,
     archivedCanonical,
     usableCanonical,
@@ -1027,7 +1045,8 @@ export async function getArchiveStatus(articles, options = {}) {
     captureSourceCounts,
     primaryStorage,
     backupStorage,
-    topFailingDomains: [...failingDomains.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([host, count]) => ({ host, count })),
+    topFailingDomains: [...failingDomains.values()].sort((a, b) => b.count - a.count).slice(0, 12),
+    recentFailures: recentFailures.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 15),
   };
 }
 

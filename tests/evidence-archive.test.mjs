@@ -815,7 +815,10 @@ test("repairArchiveText upgrades legacy gzip captures and getArchiveStatus/backf
       fetchImpl: async () => htmlResponse(`<html><body><article><p>${"Verified bilateral border reporting with full details. ".repeat(10)}</p></article></body></html>`),
     });
     assert.equal(backfill.captured, 1);
-    assert.equal((await getArchiveStatus(articles, roots)).usableCanonical, 2);
+    const status = await getArchiveStatus(articles, roots);
+    assert.equal(status.usableCanonical, 2);
+    assert.equal(status.backupInSync, false);
+    assert.deepEqual(status.recentFailures, []);
   } finally {
     await rm(roots.root, { recursive: true, force: true });
   }
