@@ -32,6 +32,21 @@ const MIN_USABLE_TEXT_LENGTH = 300;
 const ZSTD_COMPRESSION_LEVEL = 9;
 const WAYBACK_FALLBACK_STATUSES = new Set(["access-blocked", "transient-failure", "blocked-destination"]);
 const USABLE_CAPTURE_STATUSES = new Set(["captured-html", "captured-document", "captured-text"]);
+const WAYBACK_MIN_SPACING_MS = 1_500;
+let waybackTail = Promise.resolve();
+let lastWaybackAt = 0;
+
+function scheduleWayback(task, spacingMs = WAYBACK_MIN_SPACING_MS) {
+  const run = async () => {
+    const waitMs = Math.max(0, lastWaybackAt + spacingMs - Date.now());
+    if (waitMs > 0) await new Promise((resolvePromise) => setTimeout(resolvePromise, waitMs));
+    lastWaybackAt = Date.now();
+    return task();
+  };
+  const next = waybackTail.then(run, run);
+  waybackTail = next.then(() => {}, () => {});
+  return next;
+}
 
 function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
@@ -456,6 +471,8 @@ function destinationFailureStatus(error) {
 }
 
 async function fetchWaybackSnapshot(requestedUrl, options = {}) {
+  const spacingMs = options.fetchImpl ? 0 : (options.waybackSpacingMs ?? WAYBACK_MIN_SPACING_MS);
+  return scheduleWayback(async () => {
   const timeoutMs = Math.min(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, 12_000);
   const cdxUrl = new URL("https://web.archive.org/cdx/search/cdx");
   cdxUrl.searchParams.set("url", requestedUrl);
@@ -497,6 +514,7 @@ async function fetchWaybackSnapshot(requestedUrl, options = {}) {
     waybackTimestamp: timestamp,
     waybackUrl,
   };
+  }, spacingMs);
 }
 
 function compressOriginalText(body) {
