@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796697315627,
+  "updatedAt": 1796783561051,
   "summary": "The Thai-Cambodian border is calm; no major new armed clashes are reported, but disputes over territory and civilian displacement remain unresolved. ASEAN says the ceasefire is fragile. The two governments still disagree over the sea-boundary process despite recent technical progress. Border crossings show no sign of reopening soon.",
   "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีรายงานการปะทะด้วยอาวุธครั้งใหญ่ระลอกใหม่ แต่ข้อพิพาทเรื่องดินแดนและการพลัดถิ่นของประชาชนยังไม่คลี่คลาย อาเซียนชี้ว่าการหยุดยิงยังเปราะบาง รัฐบาลทั้งสองฝ่ายยังเห็นต่างเรื่องกระบวนการจัดการข้อพิพาทเขตแดนทางทะเลแม้มีความคืบหน้าทางเทคนิคล่าสุด และยังไม่มีวี่แววว่าจะเปิดด่านชายแดนในเร็วๆ นี้",
   "summaryKh": "ព្រំដែនថៃ-កម្ពុជានៅស្ងប់ស្ងាត់ និងគ្មានរបាយការណ៍ប៉ះទង្គិចប្រដាប់អាវុធធំថ្មីទេ ប៉ុន្តែជម្លោះដែនដី និងការផ្លាស់ទីលំនៅរបស់ប្រជាពលរដ្ឋនៅមិនទាន់ដោះស្រាយបានឡើយ។ អាស៊ានថាបទឈប់បាញ់នៅផុយស្រួយ ហើយរដ្ឋាភិបាលទាំងពីរនៅខ្វែងគំនិតគ្នាលើនីតិវិធីព្រំដែនសមុទ្រ ទោះបីទើបមានវឌ្ឍនភាពបច្ចេកទេសក៏ដោយ។ ច្រកព្រំដែនក៏គ្មានសញ្ញានឹងបើកវិញឆាប់ៗដែរ។",
@@ -24,21 +24,22 @@
       ]
     },
     {
+      "text": "On Dec 8, Cambodia protested Thai Dec 5–7 tourism at Ta Krabey Temple and Hill 333, warning against unilateral acts in disputed zones.",
+      "textTh": "8 ธ.ค. กัมพูชาประท้วงไทยเปิดท่องเที่ยวปราสาทตาควายและเนิน 333 ช่วง 5–7 ธ.ค. เตือนอย่ารุกล้ำพื้นที่พิพาท",
+      "textKh": "ថ្ងៃ 8 ធ្នូ កម្ពុជាតវ៉ាការបើកទេសចរណ៍ថៃនៅប្រាសាទតាក្របីនិងភ្នំ 333 ថ្ងៃ 5–7 ធ្នូ ព្រមានពីសកម្មភាពឯកតោភាគី។",
+      "evidenceIds": [
+        "47f79988b2dffa0677eab9e6815fd856",
+        "73c8b7a23d39fa291d7167fc6aa170f7",
+        "989199b700f1e88a52e9f89ca07c08fa"
+      ]
+    },
+    {
       "text": "On Dec 7, Cambodia reopened the repaired O'Chik Bridge nearly a year after 2025 conflict damage, restoring Siem Reap–Oddar Meanchey transit.",
       "textTh": "7 ธ.ค. กัมพูชาเปิดใช้สะพานโอจิกหลังซ่อมแซมเกือบ 1 ปีจากความเสียหายช่วงสู้รบปี 2025 ฟื้นการสัญจรเสียมราฐ–อุดรมีชัย",
       "textKh": "ថ្ងៃ 7 ធ្នូ កម្ពុជាបើកស្ពានអូរជីកឡើងវិញក្រោយជួសជុលជិត 1 ឆ្នាំពីការខូចខាតឆ្នាំ 2025 ស្ដារការធ្វើដំណើរសៀមរាប–ឧត្តរមានជ័យ។",
       "evidenceIds": [
         "27843bfe011f8d8a8f753cc4fecc66c9",
         "1d68f5c3a83b2e3820d28cfa0c6495e5"
-      ]
-    },
-    {
-      "text": "The Geneva Ottawa Convention meeting extended Thailand's mine-clearance deadline to 2031 and noted UN engagement on border landmines.",
-      "textTh": "ที่ประชุมอนุสัญญาออตตาวา ณ เจนีวา ขยายเวลาเก็บกู้ทุ่นระเบิดของไทยถึงปี 2031 และบันทึกการประสานงานของ UN เรื่องทุ่นระเบิดชายแดน",
-      "textKh": "កិច្ចប្រជុំអូតាវ៉ានៅហ្សឺណែវពន្យារពេលដោះមីនថៃដល់ឆ្នាំ 2031 និងកត់ត្រាការចូលរួមរបស់ UN លើបញ្ហាមីនព្រំដែន។",
-      "evidenceIds": [
-        "ae14f06a5e66bc6420d7df1f07e3630a",
-        "fd285fc3765d219f67ac63d5f7732aaa"
       ]
     }
   ],
@@ -70,6 +71,14 @@
     "1d68f5c3a83b2e3820d28cfa0c6495e5",
     "1a5f3632f0de8a63da0fd3b7ebb9057f",
     "634f2ac6d1b328d7add84d03140e79e6",
-    "471129142cf896e48ee2ff1a194c2351"
+    "471129142cf896e48ee2ff1a194c2351",
+    "47f79988b2dffa0677eab9e6815fd856",
+    "73c8b7a23d39fa291d7167fc6aa170f7",
+    "d9d689f52c7bae47e9a1a4cfeb90d334",
+    "16a9e90b2a6cd985b906d3502a2d2e36",
+    "d6ed7af9c290d1cdb0869d80dbff1269",
+    "3938c6f185a84d3c51e34b5da9e9b4e0",
+    "b261b2a9f79757852f05533540afd655",
+    "f1b826813ac23d88868641b531ad8cd1"
   ]
 }
