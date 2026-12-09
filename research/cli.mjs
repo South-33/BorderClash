@@ -11,7 +11,10 @@ import {
   readCandidateFile,
 } from "./lib/article-ingest.mjs";
 import {
+  backfillArchive,
   captureArticle,
+  getArchiveStatus,
+  repairArchiveText,
   restoreArchiveCopy,
   verifyArchiveCopy,
 } from "./lib/evidence-archive.mjs";
@@ -350,12 +353,12 @@ async function syncLocalization() {
   process.stdout.write(JSON.stringify({ ok: true, ...result }, null, 2) + "\n");
 }
 
-async function capture(id, force = false) {
+async function capture(id, { force = false, waybackFallback = false } = {}) {
   if (!id) throw new Error("capture requires an article id");
   const registry = await loadArticleRegistry(dataRoot);
   const article = registry.byId.get(id);
   if (!article) throw new Error(`unknown article id: ${id}`);
-  const result = await captureArticle(article, { force });
+  const result = await captureArticle(article, { force, waybackFallback });
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
 }
 
@@ -585,6 +588,54 @@ async function archiveRestore(id, destination = resolve(".work", "restored-evide
   const result = await restoreArchiveCopy(id, destination);
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
   if (!result.ok) process.exitCode = 1;
+}
+
+async function archiveStatus() {
+  const registry = await loadArticleRegistry(dataRoot);
+  const result = await getArchiveStatus(registry.articles);
+  process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+}
+
+async function archiveRepair(args) {
+  const dryRun = args.includes("--dry-run");
+  const result = await repairArchiveText({ dryRun });
+  process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+}
+
+async function archiveBackfill(args) {
+  const flagValue = (name) => {
+    const idx = args.indexOf(name);
+    return idx >= 0 && args[idx + 1] && !args[idx + 1].startsWith("--") ? args[idx + 1] : null;
+  };
+  const limit = flagValue("--limit") ? Number(flagValue("--limit")) : undefined;
+  const concurrency = flagValue("--concurrency") ? Number(flagValue("--concurrency")) : 6;
+  const hostDelayMs = flagValue("--delay-ms") ? Number(flagValue("--delay-ms")) : 400;
+  const retryFailed = args.includes("--retry-failed");
+  const waybackFallback = args.includes("--wayback");
+  const monthsRaw = flagValue("--months");
+  const monthFilter = monthsRaw ? new Set(monthsRaw.split(",").map((m) => m.trim()).filter(Boolean)) : null;
+
+  const registry = await loadArticleRegistry(dataRoot);
+  let articles = registry.articles;
+  if (monthFilter) {
+    articles = articles.filter((article) => {
+      const month = String(article._file || "").replace(/\.jsonl$/u, "");
+      return monthFilter.has(month);
+    });
+  }
+  const result = await backfillArchive(articles, {
+    limit,
+    concurrency,
+    hostDelayMs,
+    retryFailed,
+    waybackFallback,
+    onProgress: ({ index, total, status, summary }) => {
+      if (index % 25 === 0 || index === total) {
+        process.stderr.write(`[archive-backfill] ${index}/${total} captured=${summary.captured} wayback=${summary.waybackRecovered} failed=${summary.failed} last=${status}\n`);
+      }
+    },
+  });
+  process.stdout.write(JSON.stringify(result, null, 2) + "\n");
 }
 
 async function reconstruct(id, ref = "HEAD") {
@@ -827,9 +878,11 @@ function renderHelp(topic = "") {
       "  ingest <file> [--no-localize]   compatibility alias for source add",
       "  probe-source <url> [chars]      low-level source probe",
       "  show <id> / captured <id>       compatibility record inspection",
-      "  capture <id> [--force]          retry stored evidence capture",
+      "  capture <id> [--force] [--wayback] retry stored evidence capture",
       "  sync-news-localization          maintain visible-news localization window",
       "  capture-changed [base-ref]      capture manually edited news records",
+      "  archive-status / archive-repair [--dry-run]",
+      "  archive-backfill [--limit N] [--concurrency N] [--retry-failed] [--wayback]",
       "  archive-verify / archive-restore",
       "  reconstruct <id> [git-ref]",
       "  check-times / check-time-provenance / check-chronology / check-humanitarian",
@@ -899,11 +952,22 @@ if (command === "brief") {
 } else if (command === "sync-news-localization") {
   await syncLocalization();
 } else if (command === "capture") {
-  await capture(process.argv[3], process.argv.includes("--force"));
+  const args = process.argv.slice(3);
+  const id = args.find((arg) => !arg.startsWith("--"));
+  await capture(id, {
+    force: args.includes("--force"),
+    waybackFallback: args.includes("--wayback"),
+  });
 } else if (command === "probe-source") {
   await probeSource(process.argv[3], process.argv[4]);
 } else if (command === "capture-changed") {
   await captureChanged(process.argv[3]);
+} else if (command === "archive-status") {
+  await archiveStatus();
+} else if (command === "archive-repair") {
+  await archiveRepair(process.argv.slice(3));
+} else if (command === "archive-backfill") {
+  await archiveBackfill(process.argv.slice(3));
 } else if (command === "archive-verify") {
   await archiveVerify(process.argv[3]);
 } else if (command === "archive-restore") {

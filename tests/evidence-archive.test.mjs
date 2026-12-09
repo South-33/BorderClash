@@ -10,9 +10,15 @@ import {
 } from "node:zlib";
 import test from "node:test";
 import {
+  backfillArchive,
   captureArticle,
+  extractOgImageUrl,
+  extractReadableHtml,
   fetchEvidence,
+  getArchiveStatus,
   readCapturedOriginal,
+  readEvidenceSnapshot,
+  repairArchiveText,
   restoreArchiveCopy,
   storeEvidenceAttempt,
   verifyArchiveCopy,
@@ -707,6 +713,140 @@ test("capture-changed holds a manual publisher-ID alias for identity review", as
     assert.equal(result[0].articleId, alias.id);
     assert.equal(result[0].status, "identity-conflict");
     assert.deepEqual(result[0].existingIds, [existing.id]);
+  } finally {
+    await rm(roots.root, { recursive: true, force: true });
+  }
+});
+
+test("HTML extraction decodes entities, strips head, and falls back to full body when teaser container is short", () => {
+  const longBody = "Cambodia &amp; Thailand border officials met at Sa Kaeo &mdash; confirming ceasefire monitoring, demining progress, and bilateral coordination across multiple crossings without interruption during the December review window. ".repeat(3);
+  const html = `<html><head><title>Noise Title</title><meta property="og:image" content="/images/hero.jpg"></head><body><article><script type="application/ld+json">{}</script><p>Short teaser</p></article><div class="entry-content"><div class="share-bar">Share</div><p>${longBody}</p></div></body></html>`;
+  const extracted = extractReadableHtml(html);
+  assert.ok(extracted.length >= 300, `expected >= 300 chars, got ${extracted.length}`);
+  assert.match(extracted, /Cambodia & Thailand border officials met at Sa Kaeo — confirming/u);
+  assert.doesNotMatch(extracted, /&amp;|&mdash;|Noise Title/u);
+  assert.equal(extractOgImageUrl(html, "https://example.com/news/story"), "https://example.com/images/hero.jpg");
+});
+
+test("Wayback Machine fallback recovers 403-blocked sources with full provenance", async () => {
+  const roots = await tempRoots();
+  try {
+    const archivedHtml = "<html><head><meta property='og:image' content='https://cdn.example.com/lead.jpg'></head><body><article><p>"
+      + "Archived publisher reporting preserved via Wayback Machine with complete bilateral diplomatic details, dates, and official statements from both foreign ministries. ".repeat(3)
+      + "</p></article></body></html>";
+    const fetchImpl = async (url) => {
+      if (url === "https://blocked.example.com/story/1") {
+        return new Response("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
+      }
+      if (url.startsWith("https://web.archive.org/cdx/search/cdx")) {
+        return new Response(JSON.stringify([
+          ["timestamp", "original", "mimetype"],
+          ["20261201120000", "https://blocked.example.com/story/1", "text/html"],
+        ]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url === "https://web.archive.org/web/20261201120000id_/https://blocked.example.com/story/1") {
+        return htmlResponse(archivedHtml);
+      }
+      throw new Error(`unexpected url: ${url}`);
+    };
+
+    const directOnly = await fetchEvidence("https://blocked.example.com/story/1", {
+      lookupImpl: publicLookup,
+      fetchImpl,
+      waybackFallback: false,
+    });
+    assert.equal(directOnly.status, "access-blocked");
+
+    const recovered = await fetchEvidence("https://blocked.example.com/story/1", {
+      lookupImpl: publicLookup,
+      fetchImpl,
+      waybackFallback: true,
+    });
+    assert.equal(recovered.status, "captured-html");
+    assert.equal(recovered.captureSource, "wayback");
+    assert.equal(recovered.waybackTimestamp, "20261201120000");
+    assert.equal(recovered.ogImageUrl, "https://cdn.example.com/lead.jpg");
+
+    await storeEvidenceAttempt("wayback-story-001", recovered, roots);
+    const snap = await readEvidenceSnapshot("wayback-story-001", roots);
+    assert.equal(snap.metadata.captureSource, "wayback");
+    assert.equal(snap.metadata.compression, "zstd");
+    assert.equal(snap.metadata.ogImageUrl, "https://cdn.example.com/lead.jpg");
+    const original = await readCapturedOriginal("wayback-story-001", snap.manifest.latestCapture, roots);
+    assert.equal(original.toString("utf8"), archivedHtml);
+    const verified = await verifyArchiveCopy("wayback-story-001", roots);
+    assert.equal(verified.ok, true);
+  } finally {
+    await rm(roots.root, { recursive: true, force: true });
+  }
+});
+
+test("repairArchiveText upgrades legacy gzip unusable-extraction captures and getArchiveStatus/backfillArchive report accurately", async () => {
+  const roots = await tempRoots();
+  try {
+    const legacyId = "legacy-gzip-001";
+    const legacyHtml = "<html><head><meta property='og:image' content='https://example.com/pic.jpg'></head><body><div class='entry-content'><div class='inner'></div><p>"
+      + "Officials from Thailand &amp; Cambodia confirmed border checkpoint coordination and humanitarian shelter assistance across Banteay Meanchey and Sa Kaeo provinces. ".repeat(3)
+      + "</p></div></body></html>";
+    const rawBuf = Buffer.from(legacyHtml, "utf8");
+    const hash = createHash("sha256").update(rawBuf).digest("hex");
+    const capDir = join(roots.archiveRoot, legacyId, "captures", hash);
+    await mkdir(capDir, { recursive: true });
+    await writeFile(join(capDir, "original.gz"), gzipSync(rawBuf));
+    await writeFile(join(capDir, "metadata.json"), JSON.stringify({
+      schemaVersion: 1,
+      articleId: legacyId,
+      capturedAt: 1790000000000,
+      status: "unusable-extraction",
+      requestedUrl: "https://example.com/legacy",
+      finalUrl: "https://example.com/legacy",
+      contentType: "text/html",
+      contentEncoding: "",
+      encoding: "utf-8",
+      byteLength: rawBuf.length,
+      sha256: hash,
+      textLength: 0,
+    }, null, 2));
+    await writeFile(join(roots.archiveRoot, legacyId, "manifest.json"), JSON.stringify({
+      schemaVersion: 1,
+      articleId: legacyId,
+      createdAt: 1790000000000,
+      updatedAt: 1790000000000,
+      latestStatus: "unusable-extraction",
+      latestCapture: hash,
+      attempts: [{ attemptedAt: 1790000000000, status: "unusable-extraction", requestedUrl: "https://example.com/legacy", finalUrl: "https://example.com/legacy" }],
+    }, null, 2));
+
+    const repaired = await repairArchiveText(roots);
+    assert.equal(repaired.scanned, 1);
+    assert.equal(repaired.upgradedToCaptured, 1);
+    assert.equal(repaired.textRefreshed, 1);
+
+    const snap = await readEvidenceSnapshot(legacyId, roots);
+    assert.equal(snap.manifest.latestStatus, "captured-html");
+    assert.equal(snap.metadata.ogImageUrl, "https://example.com/pic.jpg");
+    const original = await readCapturedOriginal(legacyId, hash, roots);
+    assert.equal(original.toString("utf8"), legacyHtml);
+
+    const newArt = article({ id: "backfill-article-002", sourceUrl: "https://example.com/new-story" });
+    const existingArt = article({ id: legacyId, sourceUrl: "https://example.com/legacy" });
+    const before = await getArchiveStatus([existingArt, newArt], roots);
+    assert.equal(before.canonicalArticles, 2);
+    assert.equal(before.usableCanonical, 1);
+    assert.equal(before.unarchivedCanonical, 1);
+
+    const backfill = await backfillArchive([existingArt, newArt], {
+      ...roots,
+      hostDelayMs: 0,
+      lookupImpl: publicLookup,
+      fetchImpl: async () => htmlResponse(`<html><body><article><p>${"Verified bilateral border reporting with full details. ".repeat(10)}</p></article></body></html>`),
+    });
+    assert.equal(backfill.selected, 1);
+    assert.equal(backfill.captured, 1);
+
+    const after = await getArchiveStatus([existingArt, newArt], roots);
+    assert.equal(after.usableCanonical, 2);
+    assert.equal(after.unarchivedCanonical, 0);
   } finally {
     await rm(roots.root, { recursive: true, force: true });
   }

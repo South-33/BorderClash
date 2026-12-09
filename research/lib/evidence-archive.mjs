@@ -14,10 +14,13 @@ import { request as httpsRequest } from "node:https";
 import { dirname, join, relative, resolve } from "node:path";
 import {
   brotliDecompressSync,
+  constants as zlibConstants,
   gunzipSync,
   gzipSync,
   inflateRawSync,
   inflateSync,
+  zstdCompressSync,
+  zstdDecompressSync,
 } from "node:zlib";
 import { writeJson } from "./files.mjs";
 
@@ -26,6 +29,9 @@ const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
 const DEFAULT_MAX_REDIRECTS = 5;
 const MAX_ATTEMPTS_IN_MANIFEST = 100;
 const MIN_USABLE_TEXT_LENGTH = 300;
+const ZSTD_COMPRESSION_LEVEL = 9;
+const WAYBACK_FALLBACK_STATUSES = new Set(["access-blocked", "transient-failure", "blocked-destination"]);
+const USABLE_CAPTURE_STATUSES = new Set(["captured-html", "captured-document", "captured-text"]);
 
 function sha256(value) {
   return createHash("sha256").update(value).digest("hex");
@@ -212,12 +218,13 @@ function jsonLdText(html) {
 }
 
 function htmlFragmentText(value) {
-  return value
+  const stripped = String(value || "")
     .replace(/<!--[\s\S]*?-->/gu, " ")
+    .replace(/<head\b[^>]*>[\s\S]*?<\/head>/giu, " ")
     .replace(/<(?:script|style|noscript|svg|nav|header|footer|form|aside)\b[^>]*>[\s\S]*?<\/(?:script|style|noscript|svg|nav|header|footer|form|aside)>/giu, " ")
     .replace(/<(?:br|p|div|li|h[1-6]|section)\b[^>]*>/giu, "\n")
     .replace(/<[^>]+>/gu, " ");
-  return decodeHtmlEntities(value)
+  return decodeHtmlEntities(stripped)
     .replace(/[ \t\f\v]+/gu, " ")
     .replace(/ *\n */gu, "\n")
     .replace(/\n{3,}/gu, "\n\n")
@@ -231,10 +238,12 @@ function visibleHtmlText(html) {
       /<(?:div|main|section)\b[^>]*class\s*=\s*["'][^"']*(?:article-content|article-body|article__body|story-body|entry-content|post-content|m-c-font-article)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|main|section)>/giu,
     )].map((match) => match[1]),
   ].filter(Boolean);
-  if (!candidates.length) return htmlFragmentText(html);
-  return candidates
+  const bestCandidate = candidates
     .map(htmlFragmentText)
     .sort((a, b) => b.length - a.length)[0] || "";
+  if (bestCandidate.length >= MIN_USABLE_TEXT_LENGTH) return bestCandidate;
+  const fullBody = htmlFragmentText(html);
+  return fullBody.length > bestCandidate.length ? fullBody : bestCandidate;
 }
 
 export function extractReadableHtml(html) {
@@ -265,6 +274,24 @@ export function extractCanonicalUrl(html, finalUrl) {
       }
     } catch {
       // Ignore malformed publisher canonical links.
+    }
+  }
+  return "";
+}
+
+export function extractOgImageUrl(html, finalUrl) {
+  const final = finalUrl ? new URL(finalUrl) : null;
+  for (const match of String(html || "").matchAll(/<meta\b[^>]*>/giu)) {
+    const attributes = tagAttributes(match[0]);
+    const key = String(attributes.get("property") || attributes.get("name") || "").toLowerCase();
+    if (key !== "og:image" && key !== "twitter:image") continue;
+    const content = String(attributes.get("content") || "").trim();
+    if (!content) continue;
+    try {
+      const resolved = final ? new URL(content, final) : new URL(content);
+      if (["http:", "https:"].includes(resolved.protocol)) return resolved.href;
+    } catch {
+      // Ignore malformed og:image URLs.
     }
   }
   return "";
@@ -428,6 +455,60 @@ function destinationFailureStatus(error) {
   return "blocked-destination";
 }
 
+async function fetchWaybackSnapshot(requestedUrl, options = {}) {
+  const timeoutMs = Math.min(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, 12_000);
+  const cdxUrl = new URL("https://web.archive.org/cdx/search/cdx");
+  cdxUrl.searchParams.set("url", requestedUrl);
+  cdxUrl.searchParams.set("output", "json");
+  cdxUrl.searchParams.set("filter", "statuscode:200");
+  cdxUrl.searchParams.set("limit", "-1");
+  cdxUrl.searchParams.set("fl", "timestamp,original,mimetype");
+
+  const cdxFetched = await fetchEvidence(cdxUrl.href, {
+    ...options,
+    timeoutMs,
+    maxBytes: 256 * 1024,
+    waybackFallback: false,
+  });
+  if (!Buffer.isBuffer(cdxFetched.body)) return null;
+  let rows;
+  try {
+    rows = JSON.parse(cdxFetched.body.toString("utf8"));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(rows) || rows.length < 2) return null;
+  const latest = rows[rows.length - 1];
+  const timestamp = String(latest?.[0] || "").trim();
+  const original = String(latest?.[1] || requestedUrl).trim();
+  if (!/^\d{14}$/u.test(timestamp)) return null;
+
+  const waybackUrl = `https://web.archive.org/web/${timestamp}id_/${original}`;
+  const snapshot = await fetchEvidence(waybackUrl, {
+    ...options,
+    waybackFallback: false,
+  });
+  if (!USABLE_CAPTURE_STATUSES.has(snapshot.status)) return null;
+  return {
+    ...snapshot,
+    requestedUrl,
+    finalUrl: original,
+    captureSource: "wayback",
+    waybackTimestamp: timestamp,
+    waybackUrl,
+  };
+}
+
+function compressOriginalText(body) {
+  if (typeof zstdCompressSync === "function") {
+    const compressed = zstdCompressSync(body, {
+      params: { [zlibConstants.ZSTD_c_compressionLevel]: ZSTD_COMPRESSION_LEVEL },
+    });
+    return { filename: "original.zst", compression: "zstd", data: compressed };
+  }
+  return { filename: "original.gz", compression: "gzip", data: gzipSync(body) };
+}
+
 export async function fetchEvidence(
   requestedUrl,
   {
@@ -436,19 +517,26 @@ export async function fetchEvidence(
     timeoutMs = DEFAULT_TIMEOUT_MS,
     maxBytes = DEFAULT_MAX_BYTES,
     maxRedirects = DEFAULT_MAX_REDIRECTS,
+    waybackFallback = false,
   } = {},
 ) {
+  const maybeWayback = async (failure) => {
+    if (!waybackFallback || !WAYBACK_FALLBACK_STATUSES.has(failure.status)) return failure;
+    const recovered = await fetchWaybackSnapshot(requestedUrl, { fetchImpl, lookupImpl, timeoutMs, maxBytes, maxRedirects });
+    return recovered || failure;
+  };
+
   let current;
   let addresses;
   try {
     ({ url: current, addresses } = await resolvePublicHttpUrl(requestedUrl, { lookupImpl }));
   } catch (error) {
-    return {
+    return maybeWayback({
       status: destinationFailureStatus(error),
       requestedUrl,
       error: String(error?.message || error),
       redirectChain: [],
-    };
+    });
   }
   const redirectChain = [];
   for (let redirect = 0; redirect <= maxRedirects; redirect += 1) {
@@ -470,13 +558,13 @@ export async function fetchEvidence(
     } catch (error) {
       clearTimeout(timer);
       const message = String(error?.name === "AbortError" ? "capture timeout" : error?.message || error);
-      return {
+      return maybeWayback({
         status: message.includes("capture limit") ? "too-large" : "transient-failure",
         requestedUrl,
         finalUrl: current.href,
         redirectChain,
         error: message,
-      };
+      });
     }
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       clearTimeout(timer);
@@ -493,13 +581,13 @@ export async function fetchEvidence(
         next = resolved.url;
         addresses = resolved.addresses;
       } catch (error) {
-        return {
+        return maybeWayback({
           status: destinationFailureStatus(error),
           requestedUrl,
           finalUrl: current.href,
           redirectChain,
           error: String(error?.message || error),
-        };
+        });
       }
       redirectChain.push({ from: current.href, to: next.href, status: response.status });
       current = next;
@@ -507,14 +595,14 @@ export async function fetchEvidence(
     }
     if (!response.ok) {
       clearTimeout(timer);
-      return {
+      return maybeWayback({
         status: statusForHttp(response.status),
         requestedUrl,
         finalUrl: current.href,
         redirectChain,
         httpStatus: response.status,
         error: `HTTP ${response.status}`,
-      };
+      });
     }
     let body;
     try {
@@ -572,6 +660,7 @@ export async function fetchEvidence(
         status: text.length >= MIN_USABLE_TEXT_LENGTH ? "captured-html" : "unusable-extraction",
         canonicalUrl: extractCanonicalUrl(html, current.href),
         publishedAtHint: extractPublishedAtHint(html),
+        ogImageUrl: extractOgImageUrl(html, current.href),
         encoding: decoded.encoding,
         text,
       };
@@ -654,6 +743,7 @@ export async function storeEvidenceAttempt(articleId, fetched, options = {}) {
     requestedUrl: fetched.requestedUrl || "",
     finalUrl: fetched.finalUrl || "",
     canonicalUrl: fetched.canonicalUrl || "",
+    captureSource: fetched.captureSource || "direct",
     httpStatus: fetched.httpStatus ?? null,
     error: fetched.error || "",
   };
@@ -679,6 +769,9 @@ export async function storeEvidenceAttempt(articleId, fetched, options = {}) {
       requestedUrl: fetched.requestedUrl || "",
       finalUrl: fetched.finalUrl || "",
       canonicalUrl: fetched.canonicalUrl || "",
+      captureSource: fetched.captureSource || "direct",
+      ...(fetched.waybackTimestamp ? { waybackTimestamp: fetched.waybackTimestamp, waybackUrl: fetched.waybackUrl || "" } : {}),
+      ...(fetched.ogImageUrl ? { ogImageUrl: fetched.ogImageUrl } : {}),
       redirectChain: fetched.redirectChain || [],
       contentType: fetched.contentType || "",
       contentEncoding: fetched.contentEncoding || "",
@@ -688,22 +781,34 @@ export async function storeEvidenceAttempt(articleId, fetched, options = {}) {
       publishedAtHint: fetched.publishedAtHint || null,
       textLength: typeof fetched.text === "string" ? fetched.text.length : 0,
     };
-    const metadataPath = join(captureRoot, "metadata.json");
-    if (!(await pathExists(metadataPath))) await writeJson(metadataPath, metadata);
-    captureFiles.push(relative(articleRoot, metadataPath));
     if (fetched.contentType === "application/pdf") {
       const originalPath = join(captureRoot, "original.pdf");
       if (!(await pathExists(originalPath))) await writeFile(originalPath, fetched.body);
       captureFiles.push(relative(articleRoot, originalPath));
     } else if (fetched.contentType?.startsWith("text/") || ["text/html", "application/xhtml+xml"].includes(fetched.contentType)) {
-      const originalPath = join(captureRoot, "original.gz");
-      if (!(await pathExists(originalPath))) await writeFile(originalPath, gzipSync(fetched.body));
+      const existingGz = join(captureRoot, "original.gz");
+      const existingZst = join(captureRoot, "original.zst");
+      let originalPath = existingZst;
+      if (await pathExists(existingZst)) {
+        metadata.compression = "zstd";
+      } else if (await pathExists(existingGz)) {
+        originalPath = existingGz;
+        metadata.compression = "gzip";
+      } else {
+        const compressed = compressOriginalText(fetched.body);
+        originalPath = join(captureRoot, compressed.filename);
+        metadata.compression = compressed.compression;
+        await writeFile(originalPath, compressed.data);
+      }
       captureFiles.push(relative(articleRoot, originalPath));
     } else {
       const originalPath = join(captureRoot, "original.bin");
       if (!(await pathExists(originalPath))) await writeFile(originalPath, fetched.body);
       captureFiles.push(relative(articleRoot, originalPath));
     }
+    const metadataPath = join(captureRoot, "metadata.json");
+    if (!(await pathExists(metadataPath))) await writeJson(metadataPath, metadata);
+    captureFiles.push(relative(articleRoot, metadataPath));
     if (typeof fetched.text === "string" && fetched.text) {
       const textPath = join(captureRoot, "text.txt");
       await writeFile(textPath, fetched.text + "\n", "utf8");
@@ -784,6 +889,10 @@ export async function readCapturedOriginal(articleId, captureKey, options = {}) 
   const metadata = JSON.parse(await readFile(join(root, "metadata.json"), "utf8"));
   if (metadata.contentType === "application/pdf") return readFile(join(root, "original.pdf"));
   if (metadata.contentType?.startsWith("text/") || ["text/html", "application/xhtml+xml"].includes(metadata.contentType)) {
+    const zstPath = join(root, "original.zst");
+    if (await pathExists(zstPath)) {
+      return zstdDecompressSync(await readFile(zstPath));
+    }
     return gunzipSync(await readFile(join(root, "original.gz")));
   }
   return readFile(join(root, "original.bin"));
@@ -823,4 +932,249 @@ export async function readEvidenceSnapshot(articleId, options = {}) {
     manifest,
     metadata,
   };
+}
+
+async function directoryStats(root) {
+  const stats = { totalBytes: 0, files: 0, byExt: {} };
+  if (!(await pathExists(root))) return stats;
+  async function walk(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(fullPath);
+      } else {
+        const info = await stat(fullPath);
+        stats.totalBytes += info.size;
+        stats.files += 1;
+        const ext = entry.name.includes(".") ? entry.name.slice(entry.name.lastIndexOf(".")) : "other";
+        stats.byExt[ext] = (stats.byExt[ext] || 0) + info.size;
+      }
+    }
+  }
+  await walk(root);
+  return stats;
+}
+
+export async function getArchiveStatus(articles, options = {}) {
+  const { archiveRoot, backupRoot } = archiveRoots(options);
+  const canonicalIds = new Set(articles.map((article) => article.id));
+  const entries = (await pathExists(archiveRoot))
+    ? (await readdir(archiveRoot, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+    : [];
+  const archivedSet = new Set(entries);
+  const statusCounts = {};
+  const captureSourceCounts = {};
+  const failingDomains = new Map();
+  let usableCanonical = 0;
+  let archivedCanonical = 0;
+  let orphanArchives = 0;
+
+  for (const id of entries) {
+    const isCanonical = canonicalIds.has(id);
+    if (isCanonical) archivedCanonical += 1;
+    else orphanArchives += 1;
+    const manifest = await readManifest(join(archiveRoot, id, "manifest.json"));
+    const status = manifest?.latestStatus || "missing-manifest";
+    statusCounts[status] = (statusCounts[status] || 0) + 1;
+    const lastAttempt = (manifest?.attempts || []).at(-1);
+    const sourceKind = lastAttempt?.captureSource || "direct";
+    captureSourceCounts[sourceKind] = (captureSourceCounts[sourceKind] || 0) + 1;
+    if (isCanonical && USABLE_CAPTURE_STATUSES.has(status) && manifest?.latestCapture) {
+      usableCanonical += 1;
+    } else if (isCanonical) {
+      const url = lastAttempt?.finalUrl || lastAttempt?.requestedUrl || "";
+      try {
+        const host = normalizedHost(new URL(url).hostname);
+        if (host) failingDomains.set(host, (failingDomains.get(host) || 0) + 1);
+      } catch {
+        // Ignore malformed URLs in failure aggregation.
+      }
+    }
+  }
+
+  const unarchivedCanonical = articles.filter((article) => !archivedSet.has(article.id)).length;
+  const [primaryStorage, backupStorage] = await Promise.all([
+    directoryStats(archiveRoot),
+    directoryStats(backupRoot),
+  ]);
+
+  return {
+    archiveRoot,
+    backupRoot,
+    canonicalArticles: articles.length,
+    archivedCanonical,
+    usableCanonical,
+    usablePercent: articles.length ? Math.round((usableCanonical / articles.length) * 1000) / 10 : 0,
+    unarchivedCanonical,
+    orphanArchives,
+    statusCounts,
+    captureSourceCounts,
+    primaryStorage,
+    backupStorage,
+    topFailingDomains: [...failingDomains.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([host, count]) => ({ host, count })),
+  };
+}
+
+export async function repairArchiveText(options = {}) {
+  const { archiveRoot, backupRoot } = archiveRoots(options);
+  const dryRun = Boolean(options.dryRun);
+  const entries = (await pathExists(archiveRoot))
+    ? (await readdir(archiveRoot, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+    : [];
+  let scanned = 0;
+  let upgradedToCaptured = 0;
+  let textRefreshed = 0;
+  let errors = 0;
+
+  for (const id of entries) {
+    const articleRoot = join(archiveRoot, id);
+    const manifestPath = join(articleRoot, "manifest.json");
+    const manifest = await readManifest(manifestPath);
+    if (!manifest?.latestCapture) continue;
+    const captureRoot = join(articleRoot, "captures", manifest.latestCapture);
+    const metadataPath = join(captureRoot, "metadata.json");
+    const metadata = await readManifest(metadataPath);
+    if (!metadata || !["text/html", "application/xhtml+xml"].includes(metadata.contentType)) continue;
+    scanned += 1;
+    try {
+      const rawBody = await readCapturedOriginal(id, manifest.latestCapture, options);
+      const { body: decodedBody } = decodeContentBody(rawBody, metadata.contentEncoding || "", DEFAULT_MAX_BYTES);
+      const decoded = decodeTextBody(decodedBody, metadata.contentType + (metadata.encoding ? `; charset=${metadata.encoding}` : ""));
+      const html = decoded.text;
+      const nextText = extractReadableHtml(html);
+      const nextStatus = nextText.length >= MIN_USABLE_TEXT_LENGTH ? "captured-html" : "unusable-extraction";
+      const textPath = join(captureRoot, "text.txt");
+      const priorText = (await pathExists(textPath)) ? (await readFile(textPath, "utf8")).trimEnd() : "";
+      const nextOgImage = metadata.ogImageUrl || extractOgImageUrl(html, metadata.finalUrl || metadata.requestedUrl || "");
+      const statusChanged = manifest.latestStatus === "unusable-extraction" && nextStatus === "captured-html";
+      const textChanged = Boolean(nextText) && nextText !== priorText;
+      const ogChanged = Boolean(nextOgImage && nextOgImage !== metadata.ogImageUrl);
+
+      if (!statusChanged && !textChanged && !ogChanged) continue;
+      if (statusChanged) upgradedToCaptured += 1;
+      if (textChanged) textRefreshed += 1;
+      if (dryRun) continue;
+
+      const changedFiles = [];
+      if (textChanged) {
+        await writeFile(textPath, nextText + "\n", "utf8");
+        changedFiles.push(relative(articleRoot, textPath));
+      }
+      const updatedMetadata = {
+        ...metadata,
+        ...(statusChanged ? { status: nextStatus } : {}),
+        ...(nextOgImage ? { ogImageUrl: nextOgImage } : {}),
+        textLength: nextText.length,
+      };
+      await writeJson(metadataPath, updatedMetadata);
+      changedFiles.push(relative(articleRoot, metadataPath));
+
+      if (statusChanged) {
+        manifest.latestStatus = nextStatus;
+        manifest.updatedAt = Number(options.now ?? Date.now());
+        await writeJson(manifestPath, manifest);
+      }
+      const backupArticleRoot = join(backupRoot, id);
+      await syncBackup(articleRoot, backupArticleRoot, changedFiles);
+      if (statusChanged) {
+        await writeJson(join(backupArticleRoot, "manifest.json"), manifest);
+      }
+    } catch {
+      errors += 1;
+    }
+  }
+
+  return { archiveRoot, dryRun, scanned, upgradedToCaptured, textRefreshed, errors };
+}
+
+export async function backfillArchive(articles, options = {}) {
+  const { archiveRoot } = archiveRoots(options);
+  const limit = Number.isFinite(Number(options.limit)) && Number(options.limit) > 0 ? Number(options.limit) : articles.length;
+  const concurrency = Math.max(1, Math.min(16, Number(options.concurrency) || 6));
+  const hostDelayMs = Math.max(0, Number(options.hostDelayMs ?? 400));
+  const retryFailed = Boolean(options.retryFailed);
+  const waybackFallback = Boolean(options.waybackFallback);
+  const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+
+  const queue = [];
+  for (const article of articles) {
+    const manifest = await readManifest(join(archiveRoot, article.id, "manifest.json"));
+    const alreadyUsable = Boolean(manifest && USABLE_CAPTURE_STATUSES.has(manifest.latestStatus) && manifest.latestCapture);
+    if (alreadyUsable) continue;
+    if (manifest && !retryFailed) continue;
+    queue.push(article);
+    if (queue.length >= limit) break;
+  }
+
+  const hostBusy = new Set();
+  const hostReadyAt = new Map();
+  const summary = {
+    selected: queue.length,
+    completed: 0,
+    captured: 0,
+    waybackRecovered: 0,
+    failed: 0,
+    statusCounts: {},
+  };
+  let cursor = 0;
+
+  const pickNext = () => {
+    const now = Date.now();
+    for (let i = 0; i < queue.length; i += 1) {
+      const item = queue[i];
+      if (!item) continue;
+      let host = "default";
+      try { host = normalizedHost(new URL(item.sourceUrl).hostname) || "default"; } catch {}
+      if (hostBusy.has(host)) continue;
+      if ((hostReadyAt.get(host) || 0) > now) continue;
+      queue[i] = null;
+      return { article: item, host };
+    }
+    return null;
+  };
+
+  const hasRemaining = () => queue.some(Boolean);
+
+  async function worker() {
+    while (hasRemaining()) {
+      const picked = pickNext();
+      if (!picked) {
+        await new Promise((r) => setTimeout(r, 150));
+        continue;
+      }
+      const { article, host } = picked;
+      hostBusy.add(host);
+      try {
+        const result = await captureArticle(article, {
+          ...options,
+          force: retryFailed,
+          waybackFallback,
+        });
+        summary.completed += 1;
+        summary.statusCounts[result.status] = (summary.statusCounts[result.status] || 0) + 1;
+        if (USABLE_CAPTURE_STATUSES.has(result.status)) {
+          summary.captured += 1;
+          const snap = await readEvidenceSnapshot(article.id, options);
+          if (snap.metadata?.captureSource === "wayback") summary.waybackRecovered += 1;
+        } else {
+          summary.failed += 1;
+        }
+        cursor += 1;
+        if (onProgress) onProgress({ index: cursor, total: summary.selected, articleId: article.id, status: result.status, summary });
+      } catch {
+        summary.completed += 1;
+        summary.failed += 1;
+        summary.statusCounts["error"] = (summary.statusCounts["error"] || 0) + 1;
+      } finally {
+        hostBusy.delete(host);
+        hostReadyAt.set(host, Date.now() + hostDelayMs);
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, queue.length)) }, () => worker()));
+  return summary;
 }
