@@ -884,7 +884,12 @@ export async function storeEvidenceAttempt(articleId, fetched, options = {}) {
     attempt.captureKey = key;
     manifest.latestCapture = key;
   }
-  manifest.latestStatus = fetched.status;
+  const preserveUsable = Boolean(
+    manifest.latestCapture
+    && USABLE_CAPTURE_STATUSES.has(manifest.latestStatus)
+    && !USABLE_CAPTURE_STATUSES.has(fetched.status),
+  );
+  if (!preserveUsable) manifest.latestStatus = fetched.status;
   manifest.updatedAt = now;
   manifest.attempts = [...(manifest.attempts || []), attempt].slice(-MAX_ATTEMPTS_IN_MANIFEST);
   await writeJson(manifestPath, manifest);
@@ -1116,7 +1121,7 @@ export async function repairArchiveText(options = {}) {
       const textPath = join(captureRoot, "text.txt");
       const priorText = (await pathExists(textPath)) ? (await readFile(textPath, "utf8")).trimEnd() : "";
       const nextOgImage = metadata.ogImageUrl || extractOgImageUrl(html, metadata.finalUrl || metadata.requestedUrl || "");
-      const statusChanged = manifest.latestStatus === "unusable-extraction" && nextStatus === "captured-html";
+      const statusChanged = !USABLE_CAPTURE_STATUSES.has(manifest.latestStatus) && nextStatus === "captured-html";
       const textChanged = Boolean(nextText) && nextText !== priorText;
       const ogChanged = Boolean(nextOgImage && nextOgImage !== metadata.ogImageUrl);
 

@@ -837,6 +837,18 @@ test("Wayback Machine fallback recovers 403-blocked sources with full provenance
     });
     assert.equal(stubRecovered.status, "captured-html");
     assert.equal(stubRecovered.captureSource, "wayback");
+
+    // A later failed forced re-capture must never downgrade an already preserved usable capture.
+    await storeEvidenceAttempt("wayback-story-001", {
+      status: "access-blocked",
+      requestedUrl: "https://blocked.example.com/story/1",
+      finalUrl: "https://blocked.example.com/story/1",
+      httpStatus: 404,
+      error: "HTTP 404",
+    }, roots);
+    const preserved = await readEvidenceSnapshot("wayback-story-001", roots);
+    assert.equal(preserved.manifest.latestStatus, "captured-html");
+    assert.equal(preserved.manifest.attempts.at(-1).status, "access-blocked");
   } finally {
     await rm(roots.root, { recursive: true, force: true });
   }
