@@ -99,7 +99,7 @@ test("scheduler retries five minutes later when the start window is already due"
 });
 
 test("recoverable research states use a five-minute retry regardless of the next target", () => {
-  for (const status of ["running", "resumable", "ready"]) {
+  for (const status of ["running", "resumable", "ready", "retry"]) {
     const plan = buildSchedulerPlan({
       state: { nextRunAt: NOW + 24 * 60 * MINUTE, isPaused: false },
       control: { paused: false, stopped: false },
@@ -363,7 +363,7 @@ test("buildSchedulerPlan property: holds dominate and armed plans strictly wake 
   const controls = [{}, { paused: true }, { stopped: true }];
   const runtimes = [
     {}, { status: "published" }, { status: "running" }, { status: "resumable" },
-    { status: "ready" }, { status: "pending-publication" }, { status: "review" },
+    { status: "ready" }, { status: "retry" }, { status: "pending-publication" }, { status: "review" },
   ];
   for (const nextRunAt of nextRunValues) {
     for (const isPaused of [false, true]) {

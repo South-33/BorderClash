@@ -193,6 +193,7 @@ function Get-NextAction {
         "running" { return "A cycle is active. Use stop only if it must be interrupted." }
         "resumable" { return "Use resume to continue the saved conversation in its original workspace." }
         "ready" { return "Use resume to validate the completed agent turn without another model call." }
+        "retry" { return "Waiting for automatic retry after a pre-conversation launch failure, or use resume/run-now to retry immediately." }
         "review" { return "Resolve the reported issue, then use resume when safe or restart-fresh to retire this checkpoint." }
         "validated" { return "Review the nonpublishing result. Use cleanup when the workspace is no longer needed." }
         "pending-publication" { return "Git publication is complete; public delivery is pending and does not block the next scheduled research cycle." }
@@ -404,7 +405,7 @@ switch ($Command) {
             }
         }
         $runtime = Read-JsonSafe $runtimePath
-        if ($runtime -and [string]$runtime.status -in @("resumable", "ready", "pending-publication")) {
+        if ($runtime -and [string]$runtime.status -in @("resumable", "ready", "retry", "pending-publication")) {
             Invoke-Runner -Force
             Sync-ProductionScheduler
             exit $script:runnerExitCode

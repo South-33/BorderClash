@@ -11,7 +11,8 @@ param(
     [string]$PublicBaseUrl = "https://border-clash.vercel.app",
     [int]$DeliveryTimeoutSeconds = 600,
     [int]$DeliveryPollMilliseconds = 15000,
-    [int64]$ScheduledTargetAt = 0
+    [int64]$ScheduledTargetAt = 0,
+    [int]$MaxLaunchRetries = 5
 )
 
 . (Join-Path $PSScriptRoot "platform.ps1")
@@ -179,8 +180,13 @@ function Stop-ProcessInstanceTree {
     if (-not (Test-ProcessInstanceActive $ProcessId $StartedAtMs)) { return $true }
     try {
         $process = Get-Process -Id $ProcessId -ErrorAction Stop
-        $process.Kill($true)
-        try { $process.WaitForExit(5000) | Out-Null } catch { }
+        if ($env:OS -eq "Windows_NT") {
+            & taskkill.exe /PID $ProcessId /T /F 2>$null | Out-Null
+            try { $process.WaitForExit(5000) | Out-Null } catch { }
+        } else {
+            $process.Kill($true)
+            try { $process.WaitForExit(5000) | Out-Null } catch { }
+        }
     } catch {
         if (-not (Test-ProcessInstanceActive $ProcessId $StartedAtMs)) { return $true }
         return $false
@@ -745,8 +751,13 @@ try {
     }
 
     $hasRecoveryCheckpoint = $checkpoint -and [string]$checkpoint.status -in @("resumable", "ready")
+    $hasRetryCheckpoint = $checkpoint -and [string]$checkpoint.status -eq "retry"
+    $priorLaunchRetryCount = if (
+        $hasRetryCheckpoint -and
+        $checkpoint.PSObject.Properties["launchRetryCount"]
+    ) { [int]$checkpoint.launchRetryCount } else { 0 }
     $hasSchedulerIntent = $PSBoundParameters.ContainsKey("ScheduledTargetAt")
-    if (-not $Force -and -not $hasRecoveryCheckpoint -and -not $hasSchedulerIntent) {
+    if (-not $Force -and -not $hasRecoveryCheckpoint -and -not $hasRetryCheckpoint -and -not $hasSchedulerIntent) {
         throw "Scheduled research requires explicit scheduler intent."
     }
 
@@ -991,6 +1002,32 @@ Read research/CYCLE_GUIDE.md for the stable research contract and .work/CYCLE_CO
             }
             Write-Output "DEFERRED: $recoveryReason conversation=$conversationId run=$runId"
             exit 0
+        }
+
+        if ([string]$agySession.status -eq "recoverable" -and -not $conversationId) {
+            $recoveryReason = if ($agySession.recoveryReason) { [string]$agySession.recoveryReason } else { "launch_error" }
+            $nextLaunchRetryCount = $priorLaunchRetryCount + 1
+            if ($nextLaunchRetryCount -le $MaxLaunchRetries) {
+                $deferredRunDir = $runDir
+                $dirtyWorkspace = @(& git -C $runDir status --porcelain 2>$null | Where-Object { $_ })
+                $headCommit = (& git -C $runDir rev-parse HEAD 2>$null).Trim()
+                if ($dirtyWorkspace.Count -eq 0 -and $headCommit -eq $baseHead) {
+                    try {
+                        Remove-Item -LiteralPath $runDir -Recurse -Force -ErrorAction Stop
+                        $deferredRunDir = ""
+                    } catch {
+                        Write-Warning "Could not remove clean launch-retry workspace ${runDir}: $($_.Exception.Message)"
+                    }
+                }
+                Write-RuntimeState "retry" $runId "Antigravity failed before starting a conversation ($recoveryReason); automatic retry $nextLaunchRetryCount of $MaxLaunchRetries scheduled." $deferredRunDir $baseHead "" 0 $recoveryReason $agyModel @{
+                    launchRetryCount = $nextLaunchRetryCount
+                    maxLaunchRetries = $MaxLaunchRetries
+                    workspaceUsable = [bool]$deferredRunDir
+                    conversationResumable = $false
+                }
+                Write-Output "DEFERRED: $recoveryReason run=$runId retry=$nextLaunchRetryCount/$MaxLaunchRetries"
+                exit 0
+            }
         }
 
         if ([string]$agySession.status -ne "success") {

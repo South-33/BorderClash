@@ -64,14 +64,16 @@ function Invoke-TestRunner {
         [string]$RemoteName = "origin",
         [string]$PublicBaseUrl = "http://127.0.0.1:9",
         [int64]$ScheduledTargetAt = 0,
-        [int]$DeliveryTimeoutSeconds = 12
+        [int]$DeliveryTimeoutSeconds = 12,
+        [int]$MaxLaunchRetries = 5
     )
     $arguments = @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $runner,
         "-Force", "-AgyPath", $fakeExe, "-TimeoutMinutes", "1",
         "-RunsRoot", $runsRoot, "-RuntimeDir", $runtimeDir, "-LogDir", $logDir,
         "-MutexName", $mutexName, "-RemoteName", $RemoteName,
-        "-PublicBaseUrl", $PublicBaseUrl, "-DeliveryTimeoutSeconds", [string]$DeliveryTimeoutSeconds, "-DeliveryPollMilliseconds", "100"
+        "-PublicBaseUrl", $PublicBaseUrl, "-DeliveryTimeoutSeconds", [string]$DeliveryTimeoutSeconds, "-DeliveryPollMilliseconds", "100",
+        "-MaxLaunchRetries", [string]$MaxLaunchRetries
     )
     if ($Publish) { $arguments += "-Publish" }
     if ($ScheduledTargetAt -gt 0) { $arguments += @("-ScheduledTargetAt", [string]$ScheduledTargetAt) }
@@ -537,9 +539,32 @@ try {
     )
     $env:BORDERCLASH_FAKE_AGY_MODE = "success"
     $detached = Invoke-TestRunner
-    Assert-True ($detached.ExitCode -eq 0 -and ($detached.Output -join "`n") -match "RESUME:.*fixture-conversation") "detached AGY recovery did not resume the saved conversation"
+    Assert-True ($detached.ExitCode -eq 0 -and ($detached.Output -join "`n") -match "RESUME:.*fixture-conversation") "detached AGY recovery did not resume the saved conversation: $($detached.Output -join ' | ')"
     Assert-True (Wait-Until { $detachedAgy.HasExited } 5) "detached AGY process survived stale recovery"
     Assert-True ((Get-Runtime).status -eq "validated") "detached AGY recovery did not validate the resumed cycle"
+
+    # Transient pre-conversation launch failures recover on immediate retry without review_hold.
+    Reset-TestArtifacts
+    Write-Output "automation: transient pre-conversation launch recovery"
+    $env:BORDERCLASH_FAKE_AGY_MODE = "launch-retry-once"
+    $launchOnce = Invoke-TestRunner
+    Assert-True ($launchOnce.ExitCode -eq 0 -and ($launchOnce.Output -join "`n") -match "RETRY: launch_error conversation=none") "transient launch failure did not trigger immediate retry: $($launchOnce.Output -join ' | ')"
+    Assert-True (($launchOnce.Output -join "`n") -match "SHADOW SUCCESS") "transient launch failure did not recover to success"
+    Assert-True ((Get-Runtime).status -eq "validated") "transient launch failure did not validate after retry"
+
+    # Persistent pre-conversation launch failures defer with bounded retries, then escalate to review.
+    Reset-TestArtifacts
+    Write-Output "automation: bounded pre-conversation launch retry then review"
+    $env:BORDERCLASH_FAKE_AGY_MODE = "launch-retry-always"
+    $launchDeferred = Invoke-TestRunner -MaxLaunchRetries 1
+    Assert-True ($launchDeferred.ExitCode -eq 0 -and ($launchDeferred.Output -join "`n") -match "DEFERRED: launch_error .*retry=1/1") "persistent launch failure did not defer for retry: $($launchDeferred.Output -join ' | ')"
+    $deferredRuntime = Get-Runtime
+    Assert-True ($deferredRuntime.status -eq "retry" -and [int]$deferredRuntime.launchRetryCount -eq 1) "deferred launch retry state was not recorded"
+    Assert-True ([string]::IsNullOrEmpty([string]$deferredRuntime.runDir)) "clean deferred launch workspace was not removed"
+    $launchEscalated = Invoke-TestRunner -MaxLaunchRetries 1
+    Assert-True ($launchEscalated.ExitCode -ne 0) "exhausted launch retries should fail into review hold"
+    $escalatedRuntime = Get-Runtime
+    Assert-True ($escalatedRuntime.status -eq "review") "exhausted launch retries did not escalate to review hold"
 
     # Runner death after init resumes; death after terminal success validates without another model call.
     Reset-TestArtifacts

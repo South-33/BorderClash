@@ -228,14 +228,24 @@ async function runAttempt({
 
   const agyError = parseAgyError(stderr);
   const finishedReason = String(result?.finished_reason || "");
-  const recoverable = stuckTriggered || finishedReason === "print_timeout" || agyError?.retryable === true;
+  const succeeded = result?.status === "SUCCESS" && exit.code === 0;
+  const isPreConversationLaunchFailure = !succeeded
+    && !currentConversationId
+    && Number(result?.num_turns || 0) === 0
+    && agyError?.retryable !== false;
+  const recoverable = stuckTriggered
+    || finishedReason === "print_timeout"
+    || agyError?.retryable === true
+    || isPreConversationLaunchFailure;
   const recoveryReason = stuckTriggered
     ? "stuck_timeout"
     : finishedReason === "print_timeout"
     ? "print_timeout"
     : agyError?.retryable === true
       ? `retryable:${agyError.status || agyError.canonical_status || "provider"}`
-      : "";
+      : isPreConversationLaunchFailure
+        ? "launch_error"
+        : "";
 
   const attemptResult = {
     exitCode: exit.code,
@@ -249,7 +259,7 @@ async function runAttempt({
     finishedAt: Date.now(),
   };
   saveSession({
-    status: result?.status === "SUCCESS" && exit.code === 0 ? "success" : recoverable ? "recoverable" : "error",
+    status: succeeded ? "success" : recoverable ? "recoverable" : "error",
     exitCode: exit.code,
     signal: exit.signal,
     recoveryReason,
@@ -321,17 +331,17 @@ async function main() {
       return;
     }
 
-    if (outcome.recoverable && conversationId && attempt <= maxImmediateRecoveries) {
-      console.log(`RETRY: ${outcome.recoveryReason} conversation=${conversationId}`);
+    if (outcome.recoverable && attempt <= maxImmediateRecoveries) {
+      console.log(`RETRY: ${outcome.recoveryReason} conversation=${conversationId || "none"}`);
       if (retryDelayMs > 0) await delay(retryDelayMs);
-      activePrompt = continuationPrompt;
+      activePrompt = conversationId ? continuationPrompt : prompt;
       if (outcome.recoveryReason === "print_timeout") activeTimeoutMinutes = 0;
       continue;
     }
 
     if (outcome.result) writeJson(resultPath, outcome.result);
     writeJson(sessionPath, {
-      status: outcome.recoverable && conversationId ? "recoverable" : "error",
+      status: outcome.recoverable ? "recoverable" : "error",
       conversationId,
       model,
       cwd,

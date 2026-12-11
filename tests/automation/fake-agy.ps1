@@ -137,6 +137,30 @@ if ($mode -eq "fail") {
     exit 23
 }
 
+if ($mode -in @("launch-retry-once", "launch-retry-always")) {
+    $countPath = Join-Path (Get-Location) ".work\fake-launch-count.txt"
+    $count = if (Test-Path -LiteralPath $countPath) { [int](Get-Content -LiteralPath $countPath -Raw) } else { 0 }
+    $count++
+    [IO.File]::WriteAllText($countPath, [string]$count, [Text.UTF8Encoding]::new($false))
+    if ($mode -eq "launch-retry-always" -or $count -eq 1) {
+        Write-StreamEvent ([ordered]@{
+            event = "result"
+            result = [ordered]@{
+                conversation_id = ""
+                status = "ERROR"
+                response = ""
+                error = "Eligibility check failed: transient account verification blip"
+                duration_seconds = 0
+                num_turns = 0
+                usage = @{ input_tokens = 0; output_tokens = 0; thinking_tokens = 0; cache_read_tokens = 0; total_tokens = 0 }
+                finished_reason = "error"
+            }
+        })
+        [Console]::Error.WriteLine("error: Eligibility check failed: transient account verification blip")
+        exit 1
+    }
+}
+
 $defaultConversation = if ($mode -eq "timeout-resume") {
     "fake-timeout-conversation"
 } elseif ($mode -eq "retryable-resume") {
