@@ -1,13 +1,24 @@
 {
-  "updatedAt": 1796975208749,
-  "summary": "The Thai-Cambodian border is calm; no major new armed clashes are reported, but territory and displacement disputes remain unresolved. Both sides are continuing the UNCLOS maritime process despite earlier friction, while land-border talks stay stalled and border crossings show no sign of reopening soon.",
-  "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีรายงานการปะทะด้วยอาวุธครั้งใหญ่ระลอกใหม่ แต่ข้อพิพาทดินแดนและการพลัดถิ่นยังไม่คลี่คลาย ทั้งสองฝ่ายยังเดินหน้ากระบวนการทางทะเล UNCLOS แม้เคยมีความตึงเครียดก่อนหน้า ขณะที่การเจรจาเขตแดนทางบกยังชะงักและด่านชายแดนยังไม่มีวี่แววเปิดเร็วๆ นี้",
-  "summaryKh": "ព្រំដែនថៃ-កម្ពុជានៅស្ងប់ស្ងាត់ គ្មានការប៉ះទង្គិចប្រដាប់អាវុធធំថ្មីទេ ប៉ុន្តែជម្លោះដែនដីនិងការជម្លៀសពលរដ្ឋនៅមិនទាន់ដោះស្រាយបានឡើយ។ ភាគីទាំងពីរបន្តនីតិវិធីសមុទ្រ UNCLOS ទោះធ្លាប់មានការខ្វែងគំនិតគ្នាមុននេះ ខណៈការចរចាព្រំដែនគោកនៅជាប់គាំង និងច្រកព្រំដែនគ្មានសញ្ញាបើកឆាប់ៗទេ។",
+  "updatedAt": 1797061600000,
+  "summary": "The Thai-Cambodian border is calm with no major new clashes, but land and displacement disputes remain unresolved. On Dec 12, Thailand's PM ruled out reopening crossings soon and said Cambodia proposed non-compulsory bilateral talks, even as UNCLOS maritime steps continue.",
+  "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีรายงานการปะทะใหญ่ระลอกใหม่ แต่ข้อพิพาทเขตแดนและการพลัดถิ่นยังไม่คลี่คลาย 12 ธ.ค. นายกฯ ไทยย้ำยังไม่เปิดด่านเร็วๆ นี้ และเผยว่ากัมพูชาเสนอเจรจาทวิภาคีไร้ภาคบังคับควบคู่ ขณะที่กระบวนการทางทะเล UNCLOS ยังดำเนินต่อ",
+  "summaryKh": "ព្រំដែនថៃ-កម្ពុជានៅស្ងប់ស្ងាត់ គ្មានការប៉ះទង្គិចធំថ្មីទេ ប៉ុន្តែជម្លោះដីនិងជនភៀសខ្លួននៅបន្ត។ ថ្ងៃ 12 ធ្នូ នាយករដ្ឋមន្ត្រីថៃបដិសេធបើកច្រកឆាប់ៗ និងថាកម្ពុជាស្នើចរចាទ្វេភាគីគ្មានបង្ខំ ខណៈ UNCLOS បន្ត។",
   "keyUpdates": [
     {
-      "text": "UNCLOS Conciliation Commission coastal site visits were scheduled Dec 7–11; Thailand's FM confirmed on Dec 9 that visits are underway.",
-      "textTh": "คณะกรรมาธิการประนอม UNCLOS กำหนดลงพื้นที่ชายฝั่ง 7–11 ธ.ค. โดย รมว.กต.ไทยยืนยันวันที่ 9 ธ.ค. ว่าการลงพื้นที่กำลังดำเนินอยู่",
-      "textKh": "គណៈកម្មការសម្រុះសម្រួល UNCLOS កំណត់ចុះពិនិត្យឆ្នេរថ្ងៃ 7–11 ធ្នូ ហើយរដ្ឋមន្ត្រីការបរទេសថៃបញ្ជាក់ថ្ងៃ 9 ធ្នូ ថាការចុះពិនិត្យកំពុងដំណើរការ។",
+      "text": "On Dec 12, Thailand's PM ruled out reopening border crossings soon and said Cambodia proposed parallel non-compulsory bilateral talks.",
+      "textTh": "12 ธ.ค. นายกฯ อนุทินยันยังไม่เปิดด่านชายแดน และระบุว่ากัมพูชาเสนอเจรจาทวิภาคีแบบไร้ภาคบังคับควบคู่กันไป",
+      "textKh": "ថ្ងៃ 12 ធ្នូ នាយករដ្ឋមន្ត្រីថៃបដិសេធបើកច្រកព្រំដែនឆាប់ៗ និងថាកម្ពុជាស្នើចរចាទ្វេភាគីគ្មានបង្ខំស្របគ្នា។",
+      "evidenceIds": [
+        "bfda74be8dffb635263d1bb68f1f1705",
+        "55ca224aaa0aeb02aab279c6091b7240",
+        "0ab9613a7e5ca6e488e2f53a71cc36be",
+        "c042dad32dd62cfc7acc074d5ca2338d"
+      ]
+    },
+    {
+      "text": "UNCLOS Conciliation Commission coastal site visits were scheduled Dec 7–11 and confirmed underway Dec 9; no post-visit readout is out yet.",
+      "textTh": "คณะกรรมาธิการประนอม UNCLOS กำหนดลงพื้นที่ 7–11 ธ.ค. และไทยยืนยันว่ากำลังดำเนินอยู่เมื่อ 9 ธ.ค. โดยยังไม่มีแถลงการณ์หลังลงพื้นที่",
+      "textKh": "ការចុះពិនិត្យឆ្នេរ UNCLOS កំណត់ថ្ងៃ 7–11 ធ្នូ និងត្រូវបានបញ្ជាក់កំពុងធ្វើថ្ងៃ 9 ធ្នូ ដោយគ្មានរបាយការណ៍បន្ទាប់។",
       "evidenceIds": [
         "64f14cd56975672d1b9075373f9e96d3",
         "e1cb9612347851c9435c6e62cd338127",
@@ -16,32 +27,21 @@
       ]
     },
     {
-      "text": "On Dec 9, the World Bank projected Cambodia's 2026 growth slowing to 3.5%, citing border disruptions and nearly 1 million returned migrants.",
-      "textTh": "9 ธ.ค. ธนาคารโลกคาดเศรษฐกิจกัมพูชาปี 2026 ชะลอสู่ 3.5% จากผลกระทบชายแดนและแรงงานที่กลับจากไทยเกือบ 1 ล้านคน",
-      "textKh": "ថ្ងៃ 9 ធ្នូ ធនាគារពិភពលោកព្យាករកំណើនកម្ពុជាឆ្នាំ 2026 ថយមក 3.5% ដោយសារការរំខានព្រំដែន និងពលករជិត 1 លាននាក់ត្រឡប់ពីថៃ។",
-      "evidenceIds": [
-        "5d282ee9d425eb75bcfb4b48bc1a954f",
-        "21a933b497b3a75441f8c1466e3e76d3"
-      ]
-    },
-    {
       "text": "On Dec 9, ASEAN observers visited Boeung Trakuon as Cambodia reported 7,873 unable to return there and urged JBC demarcation talks.",
       "textTh": "9 ธ.ค. ผู้สังเกตการณ์อาเซียนตรวจบึงตรากวน ขณะกัมพูชาเผยชาวบ้าน 7,873 คนยังกลับบ้านไม่ได้ และจี้เจรจาปักปันเขตแดน JBC",
-      "textKh": "ថ្ងៃ 9 ធ្នូ អ្នកសង្កេតការណ៍អាស៊ានចុះបឹងត្រកួន ខណៈកម្ពុជាថាពលរដ្ឋ 7,873 នាក់នៅមិនទាន់អាចត្រឡប់ផ្ទះ និងជំរុញកិច្ចចរចា JBC។",
+      "textKh": "ថ្ងៃ 9 ធ្នូ អ្នកសង្កេតការណ៍អាស៊ានចុះបឹងត្រកួន ខណៈកម្ពុជាថាពលរដ្ឋ 7,873 នាក់នៅមិនទាន់អាចត្រឡប់ផ្ទះ និងជំរុញ JBC។",
       "evidenceIds": [
         "e36e19a8ad6cbe6dd8004b4cdbcc752f",
         "45669ec67da1217c87783dddb3b5b13c"
       ]
     },
     {
-      "text": "On Dec 9, the Royal Thai Army rejected Cambodia's Dec 8 protest over Ta Kwai Temple and Hill 350 visits, asserting Thai sovereignty.",
-      "textTh": "9 ธ.ค. ทบ.ไทยปฏิเสธคำประท้วงกัมพูชาเมื่อ 8 ธ.ค. เรื่องเปิดเที่ยวปราสาทตาควายและเนิน 350 โดยยืนยันอธิปไตยไทย",
-      "textKh": "ថ្ងៃ 9 ធ្នូ កងទ័ពថៃបដិសេធការតវ៉ាថ្ងៃ 8 ធ្នូរបស់កម្ពុជាលើប្រាសាទតាក្របីនិងភ្នំ 350 ដោយអះអាងអធិបតេយ្យថៃ។",
+      "text": "On Dec 9, the World Bank projected Cambodia's 2026 growth slowing to 3.5%, citing border disruptions and nearly 1 million returned migrants.",
+      "textTh": "9 ธ.ค. ธนาคารโลกคาดเศรษฐกิจกัมพูชาปี 2026 ชะลอสู่ 3.5% จากผลกระทบชายแดนและแรงงานที่กลับจากไทยเกือบ 1 ล้านคน",
+      "textKh": "ថ្ងៃ 9 ធ្នូ ធនាគារពិភពលោកព្យាករកំណើនកម្ពុជាឆ្នាំ 2026 ថយមក 3.5% ដោយសាររំខានព្រំដែន និងពលករជិត 1 លាននាក់ត្រឡប់ពីថៃ។",
       "evidenceIds": [
-        "47f79988b2dffa0677eab9e6815fd856",
-        "73c8b7a23d39fa291d7167fc6aa170f7",
-        "d15422c08a71e24734012424ec3b5605",
-        "12bd855431094709c7a957fa60d7f383"
+        "5d282ee9d425eb75bcfb4b48bc1a954f",
+        "21a933b497b3a75441f8c1466e3e76d3"
       ]
     }
   ],
@@ -91,6 +91,13 @@
     "d15422c08a71e24734012424ec3b5605",
     "843907b0e854775d9d1a997b4628e310",
     "5d282ee9d425eb75bcfb4b48bc1a954f",
-    "21a933b497b3a75441f8c1466e3e76d3"
+    "21a933b497b3a75441f8c1466e3e76d3",
+    "bfda74be8dffb635263d1bb68f1f1705",
+    "55ca224aaa0aeb02aab279c6091b7240",
+    "0ab9613a7e5ca6e488e2f53a71cc36be",
+    "c042dad32dd62cfc7acc074d5ca2338d",
+    "75a792daaaef2007f5567cea83eaba81",
+    "424746123df3f2008769a8c25e45b7b3",
+    "47c9e5cd87b0f051c79abfeb38a5d10f"
   ]
 }
