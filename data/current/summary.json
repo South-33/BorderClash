@@ -1,29 +1,33 @@
 {
-  "updatedAt": 1797061600000,
-  "summary": "The Thai-Cambodian border is calm with no major new clashes, but land and displacement disputes remain unresolved. On Dec 12, Thailand's PM ruled out reopening crossings soon and said Cambodia proposed non-compulsory bilateral talks, even as UNCLOS maritime steps continue.",
-  "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีรายงานการปะทะใหญ่ระลอกใหม่ แต่ข้อพิพาทเขตแดนและการพลัดถิ่นยังไม่คลี่คลาย 12 ธ.ค. นายกฯ ไทยย้ำยังไม่เปิดด่านเร็วๆ นี้ และเผยว่ากัมพูชาเสนอเจรจาทวิภาคีไร้ภาคบังคับควบคู่ ขณะที่กระบวนการทางทะเล UNCLOS ยังดำเนินต่อ",
-  "summaryKh": "ព្រំដែនថៃ-កម្ពុជានៅស្ងប់ស្ងាត់ គ្មានការប៉ះទង្គិចធំថ្មីទេ ប៉ុន្តែជម្លោះដីនិងជនភៀសខ្លួននៅបន្ត។ ថ្ងៃ 12 ធ្នូ នាយករដ្ឋមន្ត្រីថៃបដិសេធបើកច្រកឆាប់ៗ និងថាកម្ពុជាស្នើចរចាទ្វេភាគីគ្មានបង្ខំ ខណៈ UNCLOS បន្ត។",
+  "updatedAt": 1797147960000,
+  "summary": "The Thai-Cambodian border is calm with no major new clashes, while crossings stay closed and land and displacement disputes remain unresolved. After Thailand's PM said Cambodia proposed non-compulsory talks, Cambodia's PM rejected halting UNCLOS conciliation, insisting direct talks must run in parallel with UNCLOS and JBC.",
+  "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีปะทะใหญ่ใหม่ แต่ด่านยังปิดและข้อพิพาทเขตแดนกับการพลัดถิ่นยังไม่คลี่คลาย หลังนายกฯ ไทยระบุกัมพูชาเสนอเจรจาไร้ภาคบังคับ ฮุน มาเนต ปฏิเสธระงับประนอม UNCLOS และย้ำต้องคุยทวิภาคีควบคู่ทั้ง UNCLOS และ JBC",
+  "summaryKh": "ព្រំដែនថៃ-កម្ពុជាស្ងប់ស្ងាត់ គ្មានការប៉ះទង្គិចធំថ្មី ខណៈច្រកនៅបិទ និងជម្លោះដីនិងជនភៀសខ្លួននៅបន្ត។ ក្រោយនាយករដ្ឋមន្ត្រីថៃថាកម្ពុជាស្នើចរចាគ្មានបង្ខំ នាយករដ្ឋមន្ត្រីកម្ពុជាបដិសេធផ្អាក UNCLOS ដោយភ្ជាប់ការចរចាស្របគ្នានឹង UNCLOS និង JBC។",
   "keyUpdates": [
     {
-      "text": "On Dec 12, Thailand's PM ruled out reopening border crossings soon and said Cambodia proposed parallel non-compulsory bilateral talks.",
-      "textTh": "12 ธ.ค. นายกฯ อนุทินยันยังไม่เปิดด่านชายแดน และระบุว่ากัมพูชาเสนอเจรจาทวิภาคีแบบไร้ภาคบังคับควบคู่กันไป",
-      "textKh": "ថ្ងៃ 12 ធ្នូ នាយករដ្ឋមន្ត្រីថៃបដិសេធបើកច្រកព្រំដែនឆាប់ៗ និងថាកម្ពុជាស្នើចរចាទ្វេភាគីគ្មានបង្ខំស្របគ្នា។",
+      "text": "On Dec 12, Thailand's PM ruled out reopening crossings, Cambodia's PM denied discussing it, and Hun Sen vowed to endure long closure.",
+      "textTh": "12 ธ.ค. นายกฯ ไทยยันยังไม่เปิดด่าน ฮุน มาเนต ปฏิเสธว่าได้หารือเปิดด่าน และฮุน เซน ลั่นกัมพูชาทนปิดด่านระยะยาวได้",
+      "textKh": "ថ្ងៃ 12 ធ្នូ នាយករដ្ឋមន្ត្រីថៃបដិសេធបើកច្រក។ លោក ហ៊ុន ម៉ាណែត បដិសេធការជជែកបើកច្រក និងលោក ហ៊ុន សែន ថាកម្ពុជាធន់ការបិទរយៈពេលវែង។",
       "evidenceIds": [
         "bfda74be8dffb635263d1bb68f1f1705",
-        "55ca224aaa0aeb02aab279c6091b7240",
         "0ab9613a7e5ca6e488e2f53a71cc36be",
-        "c042dad32dd62cfc7acc074d5ca2338d"
+        "1f2bf9997206a699f5360aa0fa809e1a",
+        "3af446d27dc7b37c9d08835357390444",
+        "47229f57fcba44bc8b6e7b2bcb6fb66b",
+        "4ea134738c973f9f463d97fd0c0ee2c3"
       ]
     },
     {
-      "text": "UNCLOS Conciliation Commission coastal site visits were scheduled Dec 7–11 and confirmed underway Dec 9; no post-visit readout is out yet.",
-      "textTh": "คณะกรรมาธิการประนอม UNCLOS กำหนดลงพื้นที่ 7–11 ธ.ค. และไทยยืนยันว่ากำลังดำเนินอยู่เมื่อ 9 ธ.ค. โดยยังไม่มีแถลงการณ์หลังลงพื้นที่",
-      "textKh": "ការចុះពិនិត្យឆ្នេរ UNCLOS កំណត់ថ្ងៃ 7–11 ធ្នូ និងត្រូវបានបញ្ជាក់កំពុងធ្វើថ្ងៃ 9 ធ្នូ ដោយគ្មានរបាយការណ៍បន្ទាប់។",
+      "text": "After Dec 7–11 UNCLOS visits, Cambodia conditioned parallel talks on keeping compulsory conciliation despite Thai warnings to halt all talks.",
+      "textTh": "หลัง UNCLOS ลงพื้นที่ 7–11 ธ.ค. กัมพูชาย้ำคุยทวิภาคีต้องควบคู่กลไกบังคับ แม้ไทยเตือนจะหยุดเจรจาทุกระดับ",
+      "textKh": "ក្រោយចុះពិនិត្យ UNCLOS 7–11 ធ្នូ កម្ពុជាភ្ជាប់ការចរចាស្របគ្នានឹង UNCLOS បង្ខំ ទោះថៃព្រមានផ្អាកការចរចាទាំងអស់។",
       "evidenceIds": [
         "64f14cd56975672d1b9075373f9e96d3",
         "e1cb9612347851c9435c6e62cd338127",
-        "418e81e3e8eacbdca505736d885cb189",
-        "8c5ab43841de41c4955a13c7c7c0ee32"
+        "bfda74be8dffb635263d1bb68f1f1705",
+        "1f2bf9997206a699f5360aa0fa809e1a",
+        "14d4bc63b21cf9f606fec15f647e2076",
+        "1434c9d05d0919db1da4d1010af84102"
       ]
     },
     {
@@ -98,6 +102,13 @@
     "c042dad32dd62cfc7acc074d5ca2338d",
     "75a792daaaef2007f5567cea83eaba81",
     "424746123df3f2008769a8c25e45b7b3",
-    "47c9e5cd87b0f051c79abfeb38a5d10f"
+    "47c9e5cd87b0f051c79abfeb38a5d10f",
+    "1f2bf9997206a699f5360aa0fa809e1a",
+    "14d4bc63b21cf9f606fec15f647e2076",
+    "3af446d27dc7b37c9d08835357390444",
+    "47229f57fcba44bc8b6e7b2bcb6fb66b",
+    "c8f1294cd1efd2980876609c6afde004",
+    "4ea134738c973f9f463d97fd0c0ee2c3",
+    "1434c9d05d0919db1da4d1010af84102"
   ]
 }
