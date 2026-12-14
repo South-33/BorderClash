@@ -1,20 +1,21 @@
 {
-  "updatedAt": 1797147960000,
+  "updatedAt": 1797234366807,
   "summary": "The Thai-Cambodian border is calm with no major new clashes, while crossings stay closed and land and displacement disputes remain unresolved. After Thailand's PM said Cambodia proposed non-compulsory talks, Cambodia's PM rejected halting UNCLOS conciliation, insisting direct talks must run in parallel with UNCLOS and JBC.",
   "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีปะทะใหญ่ใหม่ แต่ด่านยังปิดและข้อพิพาทเขตแดนกับการพลัดถิ่นยังไม่คลี่คลาย หลังนายกฯ ไทยระบุกัมพูชาเสนอเจรจาไร้ภาคบังคับ ฮุน มาเนต ปฏิเสธระงับประนอม UNCLOS และย้ำต้องคุยทวิภาคีควบคู่ทั้ง UNCLOS และ JBC",
   "summaryKh": "ព្រំដែនថៃ-កម្ពុជាស្ងប់ស្ងាត់ គ្មានការប៉ះទង្គិចធំថ្មី ខណៈច្រកនៅបិទ និងជម្លោះដីនិងជនភៀសខ្លួននៅបន្ត។ ក្រោយនាយករដ្ឋមន្ត្រីថៃថាកម្ពុជាស្នើចរចាគ្មានបង្ខំ នាយករដ្ឋមន្ត្រីកម្ពុជាបដិសេធផ្អាក UNCLOS ដោយភ្ជាប់ការចរចាស្របគ្នានឹង UNCLOS និង JBC។",
   "keyUpdates": [
     {
-      "text": "On Dec 12, Thailand's PM ruled out reopening crossings, Cambodia's PM denied discussing it, and Hun Sen vowed to endure long closure.",
-      "textTh": "12 ธ.ค. นายกฯ ไทยยันยังไม่เปิดด่าน ฮุน มาเนต ปฏิเสธว่าได้หารือเปิดด่าน และฮุน เซน ลั่นกัมพูชาทนปิดด่านระยะยาวได้",
-      "textKh": "ថ្ងៃ 12 ធ្នូ នាយករដ្ឋមន្ត្រីថៃបដិសេធបើកច្រក។ លោក ហ៊ុន ម៉ាណែត បដិសេធការជជែកបើកច្រក និងលោក ហ៊ុន សែន ថាកម្ពុជាធន់ការបិទរយៈពេលវែង។",
+      "text": "On Dec 12–13, Thailand's PM ruled out reopening crossings, Cambodia's PM denied discussing it, and Hun Sen vowed to endure long closure.",
+      "textTh": "12–13 ธ.ค. นายกฯ ไทยยันไม่เปิดด่าน ฮุน มาเนต ปฏิเสธว่าคุยเปิดด่าน และฮุน เซน ลั่นกัมพูชาทนปิดด่านระยะยาวได้",
+      "textKh": "ថ្ងៃ 12–13 ធ្នូ នាយករដ្ឋមន្ត្រីថៃបដិសេធបើកច្រក លោក ហ៊ុន ម៉ាណែត ថាគ្មានការជជែក និងលោក ហ៊ុន សែន ថាកម្ពុជាធន់បាន។",
       "evidenceIds": [
         "bfda74be8dffb635263d1bb68f1f1705",
         "0ab9613a7e5ca6e488e2f53a71cc36be",
         "1f2bf9997206a699f5360aa0fa809e1a",
         "3af446d27dc7b37c9d08835357390444",
         "47229f57fcba44bc8b6e7b2bcb6fb66b",
-        "4ea134738c973f9f463d97fd0c0ee2c3"
+        "4ea134738c973f9f463d97fd0c0ee2c3",
+        "8a9da7639a4c426cebe63f9dae82f6f5"
       ]
     },
     {
@@ -27,16 +28,18 @@
         "bfda74be8dffb635263d1bb68f1f1705",
         "1f2bf9997206a699f5360aa0fa809e1a",
         "14d4bc63b21cf9f606fec15f647e2076",
-        "1434c9d05d0919db1da4d1010af84102"
+        "1434c9d05d0919db1da4d1010af84102",
+        "8a9da7639a4c426cebe63f9dae82f6f5"
       ]
     },
     {
-      "text": "On Dec 9, ASEAN observers visited Boeung Trakuon as Cambodia reported 7,873 unable to return there and urged JBC demarcation talks.",
-      "textTh": "9 ธ.ค. ผู้สังเกตการณ์อาเซียนตรวจบึงตรากวน ขณะกัมพูชาเผยชาวบ้าน 7,873 คนยังกลับบ้านไม่ได้ และจี้เจรจาปักปันเขตแดน JBC",
-      "textKh": "ថ្ងៃ 9 ធ្នូ អ្នកសង្កេតការណ៍អាស៊ានចុះបឹងត្រកួន ខណៈកម្ពុជាថាពលរដ្ឋ 7,873 នាក់នៅមិនទាន់អាចត្រឡប់ផ្ទះ និងជំរុញ JBC។",
+      "text": "On Dec 14, Thailand alleged 822 new mines and 25 demining blocks; Cambodia denied this, sought a joint inquiry and cited 18,634 displaced.",
+      "textTh": "14 ธ.ค. ไทยอ้างพบทุ่นระเบิดใหม่ 822 ทุ่นและถูกขวางกู้ 25 ครั้ง กัมพูชาปัดข้อกล่าวหา เรียกร้องสอบร่วม และเผยผู้พลัดถิ่น 18,634 คน",
+      "textKh": "ថ្ងៃ 14 ធ្នូ ថៃចោទដាក់មីនថ្មី 822 គ្រាប់និងរារាំង 25 ដង កម្ពុជាបដិសេធ ទាមទារស៊ើបអង្កេតរួម និងថា 18,634 នាក់នៅភៀសខ្លួន។",
       "evidenceIds": [
-        "e36e19a8ad6cbe6dd8004b4cdbcc752f",
-        "45669ec67da1217c87783dddb3b5b13c"
+        "080dd51b9713f6c282fe25e0dcba4ab3",
+        "28c578d9525d12ae9cca31104744f620",
+        "67f3d465231cb98ddd80c6e2f9089a8a"
       ]
     },
     {
@@ -109,6 +112,11 @@
     "47229f57fcba44bc8b6e7b2bcb6fb66b",
     "c8f1294cd1efd2980876609c6afde004",
     "4ea134738c973f9f463d97fd0c0ee2c3",
-    "1434c9d05d0919db1da4d1010af84102"
+    "1434c9d05d0919db1da4d1010af84102",
+    "8a9da7639a4c426cebe63f9dae82f6f5",
+    "67f3d465231cb98ddd80c6e2f9089a8a",
+    "080dd51b9713f6c282fe25e0dcba4ab3",
+    "28c578d9525d12ae9cca31104744f620",
+    "2d3fb8b3306131e7154434ce23fa38b6"
   ]
 }
