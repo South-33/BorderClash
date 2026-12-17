@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797407200000,
+  "updatedAt": 1797493800000,
   "summary": "The Thai-Cambodian border is calm with no major new clashes, while crossings stay closed and land and displacement disputes remain unresolved. UNCLOS conciliators completed Dec 7–11 coastal site visits and set January 2027 talks, while Cambodia insists direct talks must run alongside UNCLOS and JBC.",
   "summaryTh": "ชายแดนไทย-กัมพูชายังสงบ ไม่มีปะทะใหญ่ใหม่ แต่ด่านยังปิดและข้อพิพาทเขตแดนกับการพลัดถิ่นยังไม่คลี่คลาย คณะประนอม UNCLOS ลงพื้นที่ชายฝั่ง 7–11 ธ.ค. เสร็จสิ้นและนัดคุยเดือน ม.ค. 2027 ขณะที่กัมพูชาย้ำต้องเจรจาควบคู่ UNCLOS และ JBC",
   "summaryKh": "ព្រំដែនថៃ-កម្ពុជាស្ងប់ស្ងាត់ គ្មានការប៉ះទង្គិចធំថ្មី ខណៈច្រកនៅបិទ និងជម្លោះដីនិងជនភៀសខ្លួននៅបន្ត។ គណៈកម្មការ UNCLOS ចុះពិនិត្យឆ្នេរថ្ងៃ 7–11 ធ្នូរួចរាល់និងប្រជុំខែមករា 2027 ខណៈកម្ពុជាភ្ជាប់ការចរចាស្របគ្នានឹង UNCLOS និង JBC។",
@@ -29,13 +29,15 @@
         "2c0f77acbaa28ecca50f78d195fc1a90",
         "bfda74be8dffb635263d1bb68f1f1705",
         "1f2bf9997206a699f5360aa0fa809e1a",
-        "8a9da7639a4c426cebe63f9dae82f6f5"
+        "8a9da7639a4c426cebe63f9dae82f6f5",
+        "e47b3b3496b4383e251cea426d6b59c9",
+        "8b8dec44d1f7da57a78170be2d024465"
       ]
     },
     {
-      "text": "On Dec 14–15, Thailand alleged 822 new mines and 25 blocks; CMAC and Ly Thuch denied this, alleging unilateral clearance, and showed Chouk Chey.",
-      "textTh": "14–15 ธ.ค. ไทยอ้างพบทุ่นระเบิดใหม่ 822 ทุ่นและถูกขวาง 25 ครั้ง CMAC และลี ตุช ปฏิเสธ ชี้ไทยเก็บกู้ฝ่ายเดียว พร้อมพาสื่อดูบ้านจอกเจย",
-      "textKh": "ថ្ងៃ 14–15 ធ្នូ ថៃចោទមីនថ្មី 822 គ្រាប់និងរារាំង 25 ដង CMAC និងលី ធុជ បដិសេធ ចោទថៃដោះមីនឯកតោភាគី និងបង្ហាញភូមិជោគជ័យ។",
+      "text": "On Dec 14–16, Thailand alleged 822 mines, 25 blocks, and Preah Vihear buildups; Cambodia denied both, citing barriers and ~20,000 displaced.",
+      "textTh": "14–16 ธ.ค. ไทยอ้างพบทุ่นระเบิด 822 ทุ่น ขวางกู้ 25 ครั้ง และเสริมกำลังพระวิหาร กัมพูชาปฏิเสธ ชี้รั้วกั้นและผู้พลัดถิ่นราว 20,000 คน",
+      "textKh": "ថ្ងៃ 14–16 ធ្នូ ថៃចោទមីន 822 គ្រាប់ រារាំង 25 ដង និងបង្កើនកម្លាំងព្រះវិហារ កម្ពុជាបដិសេធ លើករបាំងនិងភៀសខ្លួន 20,000 នាក់។",
       "evidenceIds": [
         "080dd51b9713f6c282fe25e0dcba4ab3",
         "28c578d9525d12ae9cca31104744f620",
@@ -44,7 +46,10 @@
         "6edda0de96e5a69a9977af74fa75ffea",
         "9656bbc93d37df3b2a92bb1283ee433b",
         "aaab7290a711e72db29ac1b24b5a593c",
-        "beb5087fda8525e7732cce6232568fd9"
+        "beb5087fda8525e7732cce6232568fd9",
+        "c1be4c333f4e85740300db8aa54e0621",
+        "385bcf745fef091b2a6214848641df24",
+        "9dd5ed660080ee2c109a87545f14ba18"
       ]
     },
     {
@@ -135,6 +140,14 @@
     "f64aa120ee8c39892a0e3ef2a23362d9",
     "2c0f77acbaa28ecca50f78d195fc1a90",
     "beb5087fda8525e7732cce6232568fd9",
-    "286ba1d472df2e57c94f5adf4b332350"
+    "286ba1d472df2e57c94f5adf4b332350",
+    "c1be4c333f4e85740300db8aa54e0621",
+    "e47b3b3496b4383e251cea426d6b59c9",
+    "385bcf745fef091b2a6214848641df24",
+    "8b8dec44d1f7da57a78170be2d024465",
+    "f4d4615ed48a3fdfce365cfc70861b54",
+    "abe26cd7bb3d8a26795c301c70520523",
+    "9dd5ed660080ee2c109a87545f14ba18",
+    "48b75c111cdaa9c1fed21ca453be49f0"
   ]
 }
