@@ -342,7 +342,7 @@ const renderParagraphs = (text: string) =>
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
     .map((paragraph, index) => (
-      <p key={index} className="whitespace-pre-line">{paragraph}</p>
+      <p key={index} className="whitespace-pre-line indent-4">{paragraph}</p>
     ));
 
 const Card = ({ children, className = "", title, icon: Icon, loading = false }: {
@@ -3010,9 +3010,9 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                         </div>
 
                         {/* Description */}
-                        <p className="dashboard-timeline-modal-body text-base font-serif leading-relaxed text-gray-800">
-                          {getEventDescription(evt)}
-                        </p>
+                        <div className="dashboard-timeline-modal-body text-base font-serif leading-relaxed text-gray-800 space-y-3">
+                          {renderParagraphs(getEventDescription(evt))}
+                        </div>
 
                         {/* Sources */}
                         {evt.sources?.length > 0 && (() => {
