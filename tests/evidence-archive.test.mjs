@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -848,5 +849,42 @@ test("SSRF address guard property: blocks all non-public IPv4, IPv6, multicast, 
     await assert.rejects(() => assertPublicHttpUrl(url, {
       lookupImpl: async () => { throw new Error("DNS should not be called for IPv6 literals"); },
     }), /non-public address/u);
+  }
+});
+
+test("evidence fetch falls back to loopback HTTP_PROXY on sandbox DNS EAI_AGAIN while blocking private targets", async () => {
+  const seen = [];
+  const server = createServer((req, res) => {
+    seen.push(req.url);
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(`<html><body><article><p>${"Proxied border evidence body text. ".repeat(14)}</p></article></body></html>`);
+  });
+  await new Promise((resolvePromise) => server.listen(0, "127.0.0.1", resolvePromise));
+  const { port } = server.address();
+  const prevHttpProxy = process.env.HTTP_PROXY;
+  const prevNoProxy = process.env.NO_PROXY;
+  process.env.HTTP_PROXY = `http://127.0.0.1:${port}`;
+  delete process.env.NO_PROXY;
+  try {
+    const eaiAgain = async () => {
+      const err = new Error("getaddrinfo EAI_AGAIN example.com");
+      err.code = "EAI_AGAIN";
+      throw err;
+    };
+    const ok = await fetchEvidence("http://example.com/story", { lookupImpl: eaiAgain });
+    assert.equal(ok.status, "captured-html");
+    assert.deepEqual(seen, ["http://example.com/story"]);
+
+    const blockedLocal = await fetchEvidence("http://127.0.0.1/secret", { lookupImpl: eaiAgain });
+    assert.equal(blockedLocal.status, "blocked-destination");
+    const blockedHost = await fetchEvidence("http://localhost/secret", { lookupImpl: eaiAgain });
+    assert.equal(blockedHost.status, "blocked-destination");
+    assert.equal(seen.length, 1);
+  } finally {
+    if (prevHttpProxy === undefined) delete process.env.HTTP_PROXY;
+    else process.env.HTTP_PROXY = prevHttpProxy;
+    if (prevNoProxy === undefined) delete process.env.NO_PROXY;
+    else process.env.NO_PROXY = prevNoProxy;
+    await new Promise((resolvePromise) => server.close(resolvePromise));
   }
 });

@@ -12,6 +12,7 @@ import { isIP } from "node:net";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { dirname, join, relative, resolve } from "node:path";
+import { connect as tlsConnect } from "node:tls";
 import {
   brotliDecompressSync,
   constants as zlibConstants,
@@ -208,7 +209,7 @@ export function isPublicAddress(address) {
   return false;
 }
 
-async function resolvePublicHttpUrl(value, { lookupImpl = dnsLookup } = {}) {
+function parsePublicHttpUrl(value) {
   const url = new URL(value);
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("only public HTTP(S) evidence URLs are supported");
   if (url.username || url.password) throw new Error("evidence URLs must not contain credentials");
@@ -218,6 +219,43 @@ async function resolvePublicHttpUrl(value, { lookupImpl = dnsLookup } = {}) {
   }
   const literalHost = url.hostname.replace(/^\[|\]$/gu, "");
   const literalFamily = isIP(literalHost);
+  if (literalFamily && !isPublicAddress(literalHost)) {
+    throw new Error("evidence destination resolves to a non-public address");
+  }
+  return { url, host, literalHost, literalFamily };
+}
+
+function matchesNoProxy(host) {
+  const raw = process.env.NO_PROXY || process.env.no_proxy || "";
+  for (const token of raw.split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean)) {
+    if (token === "*") return true;
+    const clean = token.startsWith(".") ? token.slice(1) : token;
+    if (host === clean || host.endsWith(`.${clean}`)) return true;
+  }
+  return false;
+}
+
+function resolveLoopbackProxy(url) {
+  const raw = url.protocol === "https:"
+    ? (process.env.HTTPS_PROXY || process.env.https_proxy || "")
+    : (process.env.HTTP_PROXY || process.env.http_proxy || "");
+  if (!raw.trim()) return null;
+  const targetHost = normalizedHost(url.hostname);
+  if (matchesNoProxy(targetHost)) return null;
+  let proxy;
+  try {
+    proxy = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (proxy.protocol !== "http:") return null;
+  const proxyHost = proxy.hostname.replace(/^\[|\]$/gu, "").toLowerCase();
+  if (!["127.0.0.1", "::1", "localhost"].includes(proxyHost)) return null;
+  return proxy;
+}
+
+async function resolvePublicHttpUrl(value, { lookupImpl = dnsLookup } = {}) {
+  const { url, literalHost, literalFamily } = parsePublicHttpUrl(value);
   const addresses = literalFamily
     ? [{ address: literalHost, family: literalFamily }]
     : await lookupImpl(literalHost, { all: true, verbatim: true });
@@ -225,6 +263,20 @@ async function resolvePublicHttpUrl(value, { lookupImpl = dnsLookup } = {}) {
     throw new Error("evidence destination resolves to a non-public address");
   }
   return { url, addresses };
+}
+
+async function resolveEvidenceDestination(value, { lookupImpl = dnsLookup, allowLoopbackProxy = false } = {}) {
+  const parsed = parsePublicHttpUrl(value);
+  try {
+    const resolved = await resolvePublicHttpUrl(value, { lookupImpl });
+    return { ...resolved, proxy: null };
+  } catch (error) {
+    if (allowLoopbackProxy && !parsed.literalFamily && destinationFailureStatus(error) === "transient-failure") {
+      const proxy = resolveLoopbackProxy(parsed.url);
+      if (proxy) return { url: parsed.url, addresses: null, proxy };
+    }
+    throw error;
+  }
 }
 
 export async function assertPublicHttpUrl(value, options = {}) {
@@ -452,50 +504,103 @@ function pinnedLookup(addresses) {
   };
 }
 
+const EVIDENCE_REQUEST_HEADERS = {
+  "user-agent": "BorderClashEvidence/1.0 (+research archive)",
+  accept: "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.9,*/*;q=0.2",
+  "accept-encoding": "identity",
+};
+
+function collectNodeResponse(request, { timeoutMs, maxBytes }, resolvePromise, rejectPromise) {
+  request.setTimeout(timeoutMs, () => {
+    request.destroy(new Error("capture timeout"));
+  });
+  request.on("error", rejectPromise);
+  request.on("response", (response) => {
+    const chunks = [];
+    let total = 0;
+    response.on("data", (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        response.destroy(new Error(`response exceeds ${maxBytes} byte capture limit`));
+        return;
+      }
+      chunks.push(Buffer.from(chunk));
+    });
+    response.on("error", rejectPromise);
+    response.on("end", () => {
+      const body = Buffer.concat(chunks);
+      resolvePromise({
+        status: Number(response.statusCode || 0),
+        ok: Number(response.statusCode || 0) >= 200 && Number(response.statusCode || 0) < 300,
+        headers: {
+          get(name) {
+            const value = response.headers[String(name).toLowerCase()];
+            return Array.isArray(value) ? value.join(", ") : value == null ? null : String(value);
+          },
+        },
+        body,
+      });
+    });
+  });
+  request.end();
+}
+
 function nativePublicRequest(url, addresses, { timeoutMs, maxBytes }) {
   return new Promise((resolvePromise, rejectPromise) => {
     const requestImpl = url.protocol === "https:" ? httpsRequest : httpRequest;
     const request = requestImpl(url, {
       method: "GET",
       lookup: pinnedLookup(addresses),
-      headers: {
-        "user-agent": "BorderClashEvidence/1.0 (+research archive)",
-        accept: "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.9,*/*;q=0.2",
-        "accept-encoding": "identity",
-      },
+      headers: EVIDENCE_REQUEST_HEADERS,
     });
-    request.setTimeout(timeoutMs, () => {
-      request.destroy(new Error("capture timeout"));
-    });
-    request.on("error", rejectPromise);
-    request.on("response", (response) => {
-      const chunks = [];
-      let total = 0;
-      response.on("data", (chunk) => {
-        total += chunk.length;
-        if (total > maxBytes) {
-          response.destroy(new Error(`response exceeds ${maxBytes} byte capture limit`));
-          return;
-        }
-        chunks.push(Buffer.from(chunk));
+    collectNodeResponse(request, { timeoutMs, maxBytes }, resolvePromise, rejectPromise);
+  });
+}
+
+function proxiedPublicRequest(url, proxy, { timeoutMs, maxBytes }) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const proxyPort = Number(proxy.port) || 80;
+    if (url.protocol === "http:") {
+      const request = httpRequest({
+        host: proxy.hostname.replace(/^\[|\]$/gu, ""),
+        port: proxyPort,
+        method: "GET",
+        path: url.href,
+        headers: { host: url.host, ...EVIDENCE_REQUEST_HEADERS },
       });
-      response.on("error", rejectPromise);
-      response.on("end", () => {
-        const body = Buffer.concat(chunks);
-        resolvePromise({
-          status: Number(response.statusCode || 0),
-          ok: Number(response.statusCode || 0) >= 200 && Number(response.statusCode || 0) < 300,
-          headers: {
-            get(name) {
-              const value = response.headers[String(name).toLowerCase()];
-              return Array.isArray(value) ? value.join(", ") : value == null ? null : String(value);
-            },
-          },
-          body,
-        });
-      });
+      collectNodeResponse(request, { timeoutMs, maxBytes }, resolvePromise, rejectPromise);
+      return;
+    }
+    const targetPort = Number(url.port) || 443;
+    const authority = `${url.hostname}:${targetPort}`;
+    const connectReq = httpRequest({
+      host: proxy.hostname.replace(/^\[|\]$/gu, ""),
+      port: proxyPort,
+      method: "CONNECT",
+      path: authority,
+      headers: { host: authority },
     });
-    request.end();
+    connectReq.setTimeout(timeoutMs, () => connectReq.destroy(new Error("capture timeout")));
+    connectReq.on("error", rejectPromise);
+    connectReq.on("connect", (connectRes, socket) => {
+      if (connectRes.statusCode !== 200) {
+        socket.destroy();
+        rejectPromise(new Error(`proxy CONNECT failed with HTTP ${connectRes.statusCode}`));
+        return;
+      }
+      const tlsSocket = tlsConnect({ socket, servername: url.hostname });
+      const request = httpsRequest({
+        hostname: url.hostname,
+        port: targetPort,
+        path: `${url.pathname}${url.search}`,
+        method: "GET",
+        agent: false,
+        createConnection: () => tlsSocket,
+        headers: { host: url.host, ...EVIDENCE_REQUEST_HEADERS },
+      });
+      collectNodeResponse(request, { timeoutMs, maxBytes }, resolvePromise, rejectPromise);
+    });
+    connectReq.end();
   });
 }
 
@@ -585,8 +690,10 @@ export async function fetchEvidence(
 
   let current;
   let addresses;
+  let proxy = null;
+  const allowLoopbackProxy = !fetchImpl;
   try {
-    ({ url: current, addresses } = await resolvePublicHttpUrl(requestedUrl, { lookupImpl }));
+    ({ url: current, addresses, proxy } = await resolveEvidenceDestination(requestedUrl, { lookupImpl, allowLoopbackProxy }));
   } catch (error) {
     return maybeWayback({
       status: destinationFailureStatus(error),
@@ -611,7 +718,9 @@ export async function fetchEvidence(
             "accept-encoding": "identity",
           },
         })
-        : await nativePublicRequest(current, addresses, { timeoutMs, maxBytes });
+        : proxy
+          ? await proxiedPublicRequest(current, proxy, { timeoutMs, maxBytes })
+          : await nativePublicRequest(current, addresses, { timeoutMs, maxBytes });
     } catch (error) {
       clearTimeout(timer);
       const message = String(error?.name === "AbortError" ? "capture timeout" : error?.message || error);
@@ -634,9 +743,10 @@ export async function fetchEvidence(
       }
       let next;
       try {
-        const resolved = await resolvePublicHttpUrl(new URL(location, current).href, { lookupImpl });
+        const resolved = await resolveEvidenceDestination(new URL(location, current).href, { lookupImpl, allowLoopbackProxy });
         next = resolved.url;
         addresses = resolved.addresses;
+        proxy = resolved.proxy;
       } catch (error) {
         return maybeWayback({
           status: destinationFailureStatus(error),
