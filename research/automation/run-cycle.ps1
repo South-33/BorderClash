@@ -21,7 +21,7 @@ param(
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
-$productionModel = "gemini-4-hydrogen-high"
+$productionModel = "gemini-helium-xhigh"
 $productionMutexName = "Global\BorderClashResearchCycle"
 $runnerProcess = Get-Process -Id $PID
 [DateTimeOffset]$runnerProcessStarted = $runnerProcess.StartTime
