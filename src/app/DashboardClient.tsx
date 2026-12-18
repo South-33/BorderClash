@@ -222,17 +222,6 @@ const IconBase = ({ children, className = "", ...props }: React.SVGProps<SVGSVGE
   </svg>
 );
 
-const Crosshair = (props: React.SVGProps<SVGSVGElement>) => (
-  <IconBase {...props}>
-    <circle cx="12" cy="12" r="10" />
-    <line x1="22" y1="12" x2="18" y2="12" />
-    <line x1="22" y1="12" x2="18" y2="12" />
-    <line x1="6" y1="12" x2="2" y2="12" />
-    <line x1="12" y1="6" x2="12" y2="2" />
-    <line x1="12" y1="22" x2="12" y2="18" />
-  </IconBase>
-);
-
 const XIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <IconBase {...props}>
     <line x1="18" y1="6" x2="6" y2="18" />
@@ -347,6 +336,15 @@ const GuideIcon = ({ size = 24, strokeWidth = 1.5, className = "", ...props }: D
 
 
 // --- Reusable Components ---
+const renderParagraphs = (text: string) =>
+  text
+    .split(/\n\s*\n/u)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map((paragraph, index) => (
+      <p key={index} className="whitespace-pre-line">{paragraph}</p>
+    ));
+
 const Card = ({ children, className = "", title, icon: Icon, loading = false }: {
   children: React.ReactNode;
   className?: string;
@@ -2480,7 +2478,7 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
             <div className="dashboard-analysis flex flex-col gap-4" style={{ height: isDesktop && !forceMobile ? 'var(--dashboard-sidebar-height)' : undefined }}>
               {/* Stats Row - Fixed Height */}
               <div className="flex-none">
-                <Card className="dashboard-stats-card" title={t.damageAssessment} icon={Crosshair}>
+                <Card className="dashboard-stats-card">
 
                   <div className="stats-grid grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                     {/* Displaced Civilians */}
@@ -2575,8 +2573,8 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                           </div>
                         </div>
 
-                        <div className="dashboard-neutral-summary font-mono text-[15px] leading-relaxed text-justify indent-3">
-                          {getSummary(currentSummary) || t.analyzingFeeds}
+                        <div className="dashboard-neutral-summary font-mono text-[15px] leading-relaxed text-left space-y-2">
+                          {renderParagraphs(getSummary(currentSummary) || t.analyzingFeeds)}
                         </div>
 
                         {getKeyUpdates(currentSummary).length > 0 && (
@@ -2604,9 +2602,9 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                         <div>
                           {getPerspectiveSummary(cambodiaPerspective) ? (
                             <>
-                              <p className="dashboard-side-narrative font-serif italic leading-relaxed">
-                                {getPerspectiveSummary(cambodiaPerspective)}
-                              </p>
+                              <div className="dashboard-side-narrative font-serif italic leading-relaxed space-y-2">
+                                {renderParagraphs(getPerspectiveSummary(cambodiaPerspective) || '')}
+                              </div>
                               <NarrativeSourceLine sources={cambodiaPerspective?.sourceNames} fallback={t.aiAnalysis} />
                             </>
                           ) : (
@@ -2647,9 +2645,9 @@ function DashboardClientInner({ initialData }: DashboardClientProps) {
                         <div>
                           {getPerspectiveSummary(thailandPerspective) ? (
                             <>
-                              <p className="dashboard-side-narrative font-serif italic leading-relaxed">
-                                {getPerspectiveSummary(thailandPerspective)}
-                              </p>
+                              <div className="dashboard-side-narrative font-serif italic leading-relaxed space-y-2">
+                                {renderParagraphs(getPerspectiveSummary(thailandPerspective) || '')}
+                              </div>
                               <NarrativeSourceLine sources={thailandPerspective?.sourceNames} fallback={t.aiAnalysis} />
                             </>
                           ) : (
