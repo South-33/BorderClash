@@ -1,13 +1,13 @@
 {
   "updatedAt": 1797580550000,
-  "summary": "No major new clashes are reported, though troops remain on guard, crossings stay closed, and land disputes are unresolved.\n\nInternational sea-border mediators finished coastal visits and are expected to meet in early 2027, while both sides disagree on holding direct talks meanwhile.",
-  "summaryTh": "ยังไม่มีรายงานการปะทะใหญ่รอบใหม่ แต่ทหารทั้งสองฝ่ายยังตรึงกำลัง ด่านชายแดนยังปิด และข้อพิพาทเขตแดนยังไม่ได้ข้อยุติ\n\nคณะไกล่เกลี่ยทางทะเลระหว่างประเทศลงพื้นที่ชายฝั่งเสร็จแล้วและคาดว่าจะประชุมต้นปี 2027 ขณะที่ทั้งสองฝ่ายยังเห็นต่างเรื่องการเจรจาโดยตรงระหว่างนี้",
-  "summaryKh": "គ្មានការប៉ះទង្គិចធំថ្មីទេ តែទាហានទាំងពីរនៅប្រុងជើងការ ច្រកព្រំដែននៅបិទ ហើយជម្លោះដីនៅមិនទាន់ដោះស្រាយ។\n\nអ្នកសម្របសម្រួលសមុទ្រអន្តរជាតិចុះពិនិត្យឆ្នេររួចហើយ រំពឹងជួបគ្នាដើមឆ្នាំ 2027 ខណៈភាគីទាំងពីរខ្វែងគំនិតរឿងចរចាផ្ទាល់។",
+  "summary": "There is no major new fighting, but both armies are still on guard and border crossings remain closed.\n\nBoth sides expect international sea-border talks to resume in early 2027, yet they still clash over direct talks, landmines, and border zones, leaving thousands unable to go home.",
+  "summaryTh": "ตอนนี้ยังไม่มีการปะทะใหญ่รอบใหม่ แต่ทหารทั้งสองฝั่งยังตรึงกำลังและด่านชายแดนยังคงปิดอยู่\n\nทั้งสองประเทศคาดว่าการคุยเรื่องเขตแดนทางทะเลระดับนานาชาติจะกลับมาเดินหน้าต้นปี 2027 แต่ยังขัดแย้งกันเรื่องการเจรจาโดยตรง ทุ่นระเบิด และพื้นที่ชายแดน ทำให้ชาวบ้านหลายหมื่นคนยังกลับบ้านไม่ได้",
+  "summaryKh": "ពេលនេះគ្មានការប៉ះទង្គិចធំថ្មីទេ តែទាហានទាំងសងខាងនៅប្រុងជើងការ ហើយច្រកព្រំដែននៅបិទ។\n\nទាំងពីរភាគីរំពឹងថាការចរចាព្រំដែនសមុទ្រអន្តរជាតិនឹងបន្តដើមឆ្នាំ 2027 តែនៅខ្វែងគំនិតរឿងចរចាផ្ទាល់ មីន និងតំបន់ព្រំដែន ធ្វើឱ្យប្រជាជនរាប់ម៉ឺននាក់មិនអាចវិលផ្ទះបាន។",
   "keyUpdates": [
     {
-      "text": "Thailand's PM ruled out reopening crossings without talk progress; Cambodia's PM refused to pause sea-border mediation.",
-      "textTh": "นายกฯ ไทยยืนยันไม่เปิดด่านจนกว่าการเจรจาจะคืบหน้า ส่วนนายกฯ กัมพูชาไม่ยอมระงับการไกล่เกลี่ยทางทะเล",
-      "textKh": "នាយករដ្ឋមន្ត្រីថៃមិនបើកច្រកបើការចរចាមិនជឿនលឿន ឯនាយករដ្ឋមន្ត្រីកម្ពុជាមិនផ្អាកការសម្របសម្រួលសមុទ្រទេ។",
+      "text": "Thailand will not reopen border crossings until talks move forward; Cambodia refuses to pause international sea-border talks.",
+      "textTh": "ไทยยังไม่ยอมเปิดด่านจนกว่าการเจรจาจะคืบหน้า ส่วนกัมพูชาไม่ยอมหยุดการคุยเรื่องเขตแดนทางทะเลระดับนานาชาติ",
+      "textKh": "ថៃមិនព្រមបើកច្រកព្រំដែនទាល់តែការចរចាជឿនលឿន ឯកម្ពុជាមិនផ្អាកការចរចាព្រំដែនសមុទ្រអន្តរជាតិទេ។",
       "evidenceIds": [
         "bfda74be8dffb635263d1bb68f1f1705",
         "0ab9613a7e5ca6e488e2f53a71cc36be",
@@ -19,9 +19,9 @@
       ]
     },
     {
-      "text": "Around 20,000 people remain displaced, Cambodian officials say, and Cambodia cites 32 civilian deaths overall.",
-      "textTh": "ทางการกัมพูชาเผยว่ายังมีชาวบ้านพลัดถิ่นราว 20,000 คน และพลเรือนเสียชีวิตสะสม 32 ราย",
-      "textKh": "មន្ត្រីកម្ពុជាថាប្រជាជនប្រមាណ 20,000 នាក់នៅភៀសខ្លួន ហើយជនស៊ីវិលស្លាប់សរុប 32 នាក់។",
+      "text": "Cambodian officials say about 20,000 people still cannot return home and report 32 civilian deaths overall.",
+      "textTh": "ทางการกัมพูชาเผยว่ายังมีชาวบ้านราว 20,000 คนกลับบ้านไม่ได้ และมีพลเรือนเสียชีวิตสะสม 32 ราย",
+      "textKh": "មន្ត្រីកម្ពុជាថាប្រជាជនប្រមាណ 20,000 នាក់នៅវិលផ្ទះមិនបាន ហើយជនស៊ីវិលស្លាប់សរុប 32 នាក់។",
       "evidenceIds": [
         "771e60e6dd6a2906c85b1147e78f30de",
         "be6844798021eb1b70d376df8d452772",
@@ -35,9 +35,9 @@
       ]
     },
     {
-      "text": "A Thai military spokesperson accused Cambodia of laying 822 mines and blocking clearance; Cambodia's demining agency denied it.",
-      "textTh": "โฆษกกองทัพไทยกล่าวหากัมพูชาวางทุ่นระเบิด 822 ลูกและขวางการเก็บกู้ แต่หน่วยกู้ทุ่นระเบิดกัมพูชาปฏิเสธ",
-      "textKh": "អ្នកនាំពាក្យយោធាថៃចោទកម្ពុជាដាក់មីន 822 គ្រាប់និងរារាំងការដោះមីន តែអង្គភាពដោះមីនកម្ពុជាបដិសេធ។",
+      "text": "A Thai army spokesperson accused Cambodia of laying 822 landmines and blocking mine clearing; Cambodia's mine-clearing agency denied it.",
+      "textTh": "โฆษกกองทัพไทยกล่าวหากัมพูชาวางกับระเบิด 822 ลูกและขวางการเก็บกู้ แต่หน่วยเก็บกู้กับระเบิดกัมพูชาปฏิเสธ",
+      "textKh": "អ្នកនាំពាក្យទ័ពថៃចោទកម្ពុជាដាក់មីន 822 គ្រាប់និងរារាំងការដោះមីន តែអង្គភាពដោះមីនកម្ពុជាបដិសេធ។",
       "evidenceIds": [
         "080dd51b9713f6c282fe25e0dcba4ab3",
         "28c578d9525d12ae9cca31104744f620",
@@ -53,9 +53,9 @@
       ]
     },
     {
-      "text": "The World Bank expects Cambodia's 2026 growth to slow to 3.5% amid border disruptions and nearly 1 million returning workers.",
-      "textTh": "ธนาคารโลกคาดเศรษฐกิจกัมพูชาปี 2026 จะชะลอเหลือ 3.5% จากปัญหาชายแดนและแรงงานเกือบ 1 ล้านคนที่กลับจากไทย",
-      "textKh": "ធនាគារពិភពលោករំពឹងថាសេដ្ឋកិច្ចកម្ពុជាឆ្នាំ 2026 ថយមក 3.5% ដោយសារបញ្ហាព្រំដែន និងពលករជិត 1 លាននាក់វិលពីថៃ។",
+      "text": "The World Bank expects Cambodia's 2026 economy to slow to 3.5% due to border trouble and nearly 1 million workers returning from Thailand.",
+      "textTh": "ธนาคารโลกคาดเศรษฐกิจกัมพูชาปี 2026 จะโตช้าลงเหลือ 3.5% เพราะปัญหาชายแดนและแรงงานเกือบ 1 ล้านคนกลับจากไทย",
+      "textKh": "ធនាគារពិភពលោកថាឆ្នាំ 2026 សេដ្ឋកិច្ចកម្ពុជាថយមក 3.5% ដោយសារបញ្ហាព្រំដែន និងពលករជិត 1 លាននាក់វិលពីថៃ។",
       "evidenceIds": [
         "5d282ee9d425eb75bcfb4b48bc1a954f",
         "21a933b497b3a75441f8c1466e3e76d3"
