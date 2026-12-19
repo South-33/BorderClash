@@ -1,8 +1,8 @@
 {
-  "updatedAt": 1797580550000,
-  "summary": "There is no major new fighting, but both armies are still on guard and border crossings remain closed.\n\nBoth sides expect international sea-border talks to resume in early 2027, yet they still clash over direct talks, landmines, and border zones, leaving thousands unable to go home.",
-  "summaryTh": "ตอนนี้ยังไม่มีการปะทะใหญ่รอบใหม่ แต่ทหารทั้งสองฝั่งยังตรึงกำลังและด่านชายแดนยังคงปิดอยู่\n\nทั้งสองประเทศคาดว่าการคุยเรื่องเขตแดนทางทะเลระดับนานาชาติจะกลับมาเดินหน้าต้นปี 2027 แต่ยังขัดแย้งกันเรื่องการเจรจาโดยตรง ทุ่นระเบิด และพื้นที่ชายแดน ทำให้ชาวบ้านหลายหมื่นคนยังกลับบ้านไม่ได้",
-  "summaryKh": "ពេលនេះគ្មានការប៉ះទង្គិចធំថ្មីទេ តែទាហានទាំងសងខាងនៅប្រុងជើងការ ហើយច្រកព្រំដែននៅបិទ។\n\nទាំងពីរភាគីរំពឹងថាការចរចាព្រំដែនសមុទ្រអន្តរជាតិនឹងបន្តដើមឆ្នាំ 2027 តែនៅខ្វែងគំនិតរឿងចរចាផ្ទាល់ មីន និងតំបន់ព្រំដែន ធ្វើឱ្យប្រជាជនរាប់ម៉ឺននាក់មិនអាចវិលផ្ទះបាន។",
+  "updatedAt": 1797666334922,
+  "summary": "There is no major new fighting, but both armies remain on guard and border crossings stay closed.\n\nSea-border mediation moves to The Hague on Jan 19-22, 2027, yet both sides still clash over direct talks, landmines, and border zones, keeping thousands from home.",
+  "summaryTh": "ยังไม่มีการปะทะใหญ่รอบใหม่ แต่ทหารทั้งสองฝั่งยังตรึงกำลังและด่านชายแดนยังคงปิดอยู่\n\nการไกล่เกลี่ยเขตแดนทางทะเลนัดรอบต่อไปที่กรุงเฮกวันที่ 19-22 ม.ค. 2027 แต่ทั้งสองฝ่ายยังขัดแย้งเรื่องการเจรจาโดยตรง กับระเบิด และพื้นที่ชายแดน ทำให้ชาวบ้านหลายหมื่นคนยังกลับบ้านไม่ได้",
+  "summaryKh": "គ្មានការប៉ះទង្គិចធំថ្មីទេ តែទាហានទាំងពីរនៅប្រុងជើងការ ហើយច្រកព្រំដែននៅបិទ។\n\nការសម្រុះសម្រួលព្រំដែនសមុទ្រនឹងបន្តនៅឡាអេថ្ងៃ 19-22 មករា 2027 តែភាគីទាំងពីរនៅខ្វែងគំនិតរឿងចរចាផ្ទាល់ មីន និងតំបន់ព្រំដែន ធ្វើឱ្យពលរដ្ឋរាប់ម៉ឺននាក់មិនទាន់វិលផ្ទះបាន។",
   "keyUpdates": [
     {
       "text": "Thailand will not reopen border crossings until talks move forward; Cambodia refuses to pause international sea-border talks.",
@@ -154,6 +154,13 @@
     "1d83ca3c4002809db8f47d65e87e8e4f",
     "c9b9f432cf77dc9d69e90e34e02c128f",
     "fad6e0d4eefb8a4e118f0ea99207b80e",
-    "2f7e5d18d6741d69c71b0f2f720f4dca"
+    "2f7e5d18d6741d69c71b0f2f720f4dca",
+    "b392aaa2084de932db5949cc6747281e",
+    "db112977d427fecf86e34f79255020fb",
+    "a7c3188d55d47f91467ae1abd72d95c7",
+    "d1ffae8202014d0957f102e465042f47",
+    "ab192e7d6b980ce8e74aa3d010916fc9",
+    "eae5a2015dcf632903719fd5a88c27ae",
+    "bfb1ae64e99a95aac7116a1f36ddd3ab"
   ]
 }
