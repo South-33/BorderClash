@@ -1,40 +1,34 @@
 {
-  "updatedAt": 1798093934000,
+  "updatedAt": 1798184701412,
   "summary": "No major new fighting is reported nearing the Dec 27 ceasefire anniversary, though troops stay on guard and crossings remain closed.\n\nBoth leaders will attend a Dec 27-29 China summit ahead of Jan 19-22 sea talks, yet border disputes keep tens of thousands from home.",
   "summaryTh": "ยังไม่พบการปะทะใหญ่รอบใหม่ก่อนครบรอบหยุดยิง 27 ธ.ค. แต่ทหารยังตรึงกำลังและด่านยังปิดอยู่\n\nผู้นำทั้งสองจะร่วมประชุมที่จีน 27-29 ธ.ค. ก่อนคุยเขตแดนทางทะเล 19-22 ม.ค. แต่ข้อพิพาทชายแดนยังทำให้หลายหมื่นคนกลับบ้านไม่ได้",
   "summaryKh": "គ្មានការប៉ះទង្គិចធំថ្មីមុនខួបឈប់បាញ់ 27 ធ្នូ តែទ័ពនៅប្រុងជើងការ ហើយច្រកនៅបិទ។\n\nមេដឹកនាំទាំងពីរនឹងទៅប្រជុំនៅចិន 27-29 ធ្នូ មុនចរចាសមុទ្រ 19-22 មករា តែវិវាទព្រំដែននៅរារាំងរាប់ម៉ឺននាក់វិលផ្ទះ។",
   "keyUpdates": [
     {
-      "text": "Thai PM Anutin calls reopening border crossings the last step and says neither side has restored senior diplomats.",
-      "textTh": "นายกฯ อนุทินชี้การเปิดด่านเป็นเรื่องสุดท้าย และทั้งสองฝ่ายยังไม่ได้ส่งทูตระดับสูงกลับมาประจำการ",
-      "textKh": "លោក អនុទិន ថាបើកច្រកជារឿងចុងក្រោយ ហើយភាគីទាំងពីរមិនទាន់មានទូតជាន់ខ្ពស់វិញទេ។",
+      "text": "Thai PM Anutin calls reopening crossings the last step, citing halted trade of nearly 100 billion baht ($2.9 billion).",
+      "textTh": "นายกฯ อนุทินชี้เปิดด่านเป็นเรื่องสุดท้าย ยอมรับปิดด่านทำการค้าหายเกือบ 1 แสนล้านบาท (2.9 พันล้านดอลลาร์)",
+      "textKh": "លោក អនុទិន ថាបើកច្រកជារឿងចុងក្រោយ ដោយពាណិជ្ជកម្មបាត់ជិត 100 ពាន់លានបាត (2.9 ពាន់លានដុល្លារ)។",
       "evidenceIds": [
-        "bfda74be8dffb635263d1bb68f1f1705",
-        "c1007d35a4b847ac5ffaf25bae6b3c53",
-        "508a44f340cdbb9f1c0a3130d6cc571a",
         "8715a62ef3de4e74ca82a41418b8e1d8",
-        "8e4ae4f1292db2cd54ffa670bdaa08c7"
+        "8e4ae4f1292db2cd54ffa670bdaa08c7",
+        "69fc3b4d8c368bf51ed77af99707c10a",
+        "76e112debdfaa11725d744328d206644"
       ]
     },
     {
-      "text": "Cambodian officials say about 20,000 people still cannot return home and report 32 civilian deaths overall.",
-      "textTh": "ทางการกัมพูชาเผยว่ายังมีชาวบ้านราว 20,000 คนกลับบ้านไม่ได้ และมีพลเรือนเสียชีวิตสะสม 32 ราย",
-      "textKh": "មន្ត្រីកម្ពុជាថាប្រជាជនប្រមាណ 20,000 នាក់នៅវិលផ្ទះមិនបាន ហើយជនស៊ីវិលស្លាប់សរុប 32 នាក់។",
+      "text": "Ahead of the Dec 27 truce mark, Cambodia says about 20,000 displaced people still cannot go home and urges border talks.",
+      "textTh": "ก่อนครบรอบหยุดยิง 27 ธ.ค. กัมพูชาเผยราว 20,000 คนยังกลับบ้านไม่ได้ พร้อมเร่งให้คุยเขตแดน",
+      "textKh": "មុនខួបឈប់បាញ់ 27 ធ្នូ កម្ពុជាថាប្រជាជនប្រមាណ 20,000 នាក់នៅវិលផ្ទះមិនបាន និងជំរុញចរចាព្រំដែន។",
       "evidenceIds": [
-        "771e60e6dd6a2906c85b1147e78f30de",
-        "be6844798021eb1b70d376df8d452772",
-        "9eb11b505d2203a44b5bbf6fe3f739c9",
-        "2c0f77acbaa28ecca50f78d195fc1a90",
-        "bfda74be8dffb635263d1bb68f1f1705",
-        "1f2bf9997206a699f5360aa0fa809e1a",
-        "8a9da7639a4c426cebe63f9dae82f6f5",
-        "e47b3b3496b4383e251cea426d6b59c9",
-        "8b8dec44d1f7da57a78170be2d024465",
-        "333b97b1003deb1c1994c92233a2b377"
+        "333b97b1003deb1c1994c92233a2b377",
+        "ffd1abfb0ac948715101f08e5ad333a6",
+        "ce2499a47b0aa4f92f607ccb4c0d39dc",
+        "114d719d2c5ef100839cffdd82c89816",
+        "238e58723bc59d3c658c13ab4fb8b5b8"
       ]
     },
     {
-      "text": "A Thai army spokesperson accused Cambodia of laying 822 landmines and blocking mine clearing; Cambodia's mine-clearing agency denied it.",
+      "text": "A Thai army spokesperson accused Cambodia of laying 822 landmines and blocking mine clearing; Cambodia's mine agency denied it.",
       "textTh": "โฆษกกองทัพไทยกล่าวหากัมพูชาวางกับระเบิด 822 ลูกและขวางการเก็บกู้ แต่หน่วยเก็บกู้กับระเบิดกัมพูชาปฏิเสธ",
       "textKh": "អ្នកនាំពាក្យទ័ពថៃចោទកម្ពុជាដាក់មីន 822 គ្រាប់និងរារាំងការដោះមីន តែអង្គភាពដោះមីនកម្ពុជាបដិសេធ។",
       "evidenceIds": [
@@ -52,12 +46,15 @@
       ]
     },
     {
-      "text": "The World Bank expects Cambodia's 2026 economy to slow to 3.5% due to border trouble and nearly 1 million workers returning from Thailand.",
-      "textTh": "ธนาคารโลกคาดเศรษฐกิจกัมพูชาปี 2026 จะโตช้าลงเหลือ 3.5% เพราะปัญหาชายแดนและแรงงานเกือบ 1 ล้านคนกลับจากไทย",
-      "textKh": "ធនាគារពិភពលោកថាឆ្នាំ 2026 សេដ្ឋកិច្ចកម្ពុជាថយមក 3.5% ដោយសារបញ្ហាព្រំដែន និងពលករជិត 1 លាននាក់វិលពីថៃ។",
+      "text": "7-Eleven closed its last Cambodia stores Dec 25 after shrinking from 125 to 23 amid boycotts and border strain.",
+      "textTh": "ร้าน 7-Eleven ปิดสาขาสุดท้ายในกัมพูชา 25 ธ.ค. หลังลดจาก 125 เหลือ 23 แห่ง ท่ามกลางกระแสคว่ำบาตร",
+      "textKh": "ហាង 7-Eleven បិទសាខាចុងក្រោយនៅកម្ពុជា 25 ធ្នូ ក្រោយធ្លាក់ពី 125 មក 23 ហាងចំពេលមានពហិការ។",
       "evidenceIds": [
-        "5d282ee9d425eb75bcfb4b48bc1a954f",
-        "21a933b497b3a75441f8c1466e3e76d3"
+        "de8c54519ecf288574f000968bf48c91",
+        "130ced5e5363d193ef6be86991b47f3c",
+        "a5360dbe7b70d8aa979c9905b034ff62",
+        "d391723a65d938094e457b29e5639382",
+        "1a7bb0fd9a609c054ae3eb6ab9990dad"
       ]
     }
   ],
@@ -184,6 +181,15 @@
     "ffd1abfb0ac948715101f08e5ad333a6",
     "cc7fbfb3392136208417b0c44203b9a9",
     "41019edc75e77162f19213e73e83e0b1",
-    "f3fb2e1d9f63fb1f89b498b0b516ed1a"
+    "f3fb2e1d9f63fb1f89b498b0b516ed1a",
+    "ce2499a47b0aa4f92f607ccb4c0d39dc",
+    "114d719d2c5ef100839cffdd82c89816",
+    "238e58723bc59d3c658c13ab4fb8b5b8",
+    "76e112debdfaa11725d744328d206644",
+    "69fc3b4d8c368bf51ed77af99707c10a",
+    "a5360dbe7b70d8aa979c9905b034ff62",
+    "d391723a65d938094e457b29e5639382",
+    "1a7bb0fd9a609c054ae3eb6ab9990dad",
+    "9e004560d79865c115d68d09455cf4c7"
   ]
 }
