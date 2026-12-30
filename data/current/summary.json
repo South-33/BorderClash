@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1798530285660,
+  "updatedAt": 1798616900305,
   "summary": "One year after the Dec 27, 2025 ceasefire, no major new fighting is reported, but crossings stay shut and disputes keep families from home.\n\nThai, Cambodian, and Chinese leaders met in Guilin Dec 28 and backed peaceful talks, followed by direct PM talks. Yet ties remain strained, with no reopening date.",
   "summaryTh": "ครบ 1 ปีหยุดยิง 27 ธ.ค. 2025 ยังไม่มีการปะทะใหญ่ใหม่ แต่ด่านยังปิดและข้อพิพาททำให้ชาวบ้านกลับบ้านไม่ได้\n\nผู้นำไทย กัมพูชา และจีนพบหารือที่กุ้ยหลิน 28 ธ.ค. ย้ำแก้ปัญหาด้วยสันติวิธี ก่อนนายกฯ สองประเทศคุยต่อ แต่ความสัมพันธ์ยังไม่ปกติและยังไม่มีวันเปิดด่าน",
   "summaryKh": "គម្រប់ 1 ឆ្នាំឈប់បាញ់ 27 ធ្នូ 2025 គ្មានការប៉ះទង្គិចធំថ្មីទេ តែច្រកនៅបិទ និងវិវាទរារាំងពលរដ្ឋវិលផ្ទះ។\n\nមេដឹកនាំថៃ កម្ពុជា និងចិនជួបគ្នានៅគួយលីន 28 ធ្នូ ប្តេជ្ញាចរចាសន្តិវិធី ហើយនាយករដ្ឋមន្ត្រីទាំងពីរជួបបន្ត។ តែទំនាក់ទំនងនៅតានតឹង គ្មានថ្ងៃបើកច្រក។",
@@ -42,13 +42,12 @@
       ]
     },
     {
-      "text": "Six Mekong nations also adopted 9 Guilin pacts Dec 28, including cross-border crime, as Thailand handed the co-chair role to Vietnam.",
-      "textTh": "6 ชาติแม่โขงรับรอง 9 เอกสารที่กุ้ยหลิน 28 ธ.ค. รวมปราบอาชญากรรมข้ามแดน โดยไทยส่งประธานร่วมให้เวียดนาม",
-      "textKh": "6 ប្រទេសមេគង្គអនុម័តឯកសារ 9 នៅគួយលីន 28 ធ្នូ រួមទាំងបទល្មើសឆ្លងដែន ថៃផ្ទេរសហប្រធានទៅវៀតណាម។",
+      "text": "Thailand renewed 2.37M work permits for Laos, Myanmar, and Vietnam to 2029 on Dec 29; Cambodia was not included.",
+      "textTh": "29 ธ.ค. ไทยต่อใบอนุญาตแรงงานลาว เมียนมา เวียดนาม 2.37 ล้านคนถึงปี 2029 โดยไม่มีกัมพูชาในมติดังกล่าว",
+      "textKh": "29 ធ្នូ ថៃបន្តប័ណ្ណពលករឡាវ មីយ៉ាន់ម៉ា និងវៀតណាម 2.37 លាននាក់ដល់ឆ្នាំ 2029 ដោយគ្មានកម្ពុជា។",
       "evidenceIds": [
-        "dcd435ff02eab0b8ec51e9f4870f1dd2",
-        "38fc7d74279c1611d5c5f2ae999190c6",
-        "3c2919de6b073e4be349c62e7393d534"
+        "25dd17a7cfb24be0f9aa7f01b95292e8",
+        "6f7cc5dd54b52bd7ffcc3ef2504412fa"
       ]
     }
   ],
@@ -215,6 +214,14 @@
     "a600872787d669090e06bb431d8b3836",
     "d856b797121e837830d38f3888af76cb",
     "36637a7bad3702dac349679236708a21",
-    "8930fddc773e43444e6c6bf11ddd8848"
+    "8930fddc773e43444e6c6bf11ddd8848",
+    "1e4a73a94187a91a9455260e8cfcdc42",
+    "e5b3cd9482b1ae9d16b9aa393c458943",
+    "0d5e1341fff68f9a9bd64b0e897019ce",
+    "f870be0fc4403e97e9907ae7205c5533",
+    "7ffe10733bf1c7bc89a9d1016347e35d",
+    "1501200992da2773c14a3eafa7c9590c",
+    "25dd17a7cfb24be0f9aa7f01b95292e8",
+    "6f7cc5dd54b52bd7ffcc3ef2504412fa"
   ]
 }
