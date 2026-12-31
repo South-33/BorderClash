@@ -1,20 +1,22 @@
 {
-  "updatedAt": 1798616900305,
+  "updatedAt": 1798703040910,
   "summary": "One year after the Dec 27, 2025 ceasefire, no major new fighting is reported, but crossings stay shut and disputes keep families from home.\n\nThai, Cambodian, and Chinese leaders met in Guilin Dec 28 and backed peaceful talks, followed by direct PM talks. Yet ties remain strained, with no reopening date.",
   "summaryTh": "ครบ 1 ปีหยุดยิง 27 ธ.ค. 2025 ยังไม่มีการปะทะใหญ่ใหม่ แต่ด่านยังปิดและข้อพิพาททำให้ชาวบ้านกลับบ้านไม่ได้\n\nผู้นำไทย กัมพูชา และจีนพบหารือที่กุ้ยหลิน 28 ธ.ค. ย้ำแก้ปัญหาด้วยสันติวิธี ก่อนนายกฯ สองประเทศคุยต่อ แต่ความสัมพันธ์ยังไม่ปกติและยังไม่มีวันเปิดด่าน",
   "summaryKh": "គម្រប់ 1 ឆ្នាំឈប់បាញ់ 27 ធ្នូ 2025 គ្មានការប៉ះទង្គិចធំថ្មីទេ តែច្រកនៅបិទ និងវិវាទរារាំងពលរដ្ឋវិលផ្ទះ។\n\nមេដឹកនាំថៃ កម្ពុជា និងចិនជួបគ្នានៅគួយលីន 28 ធ្នូ ប្តេជ្ញាចរចាសន្តិវិធី ហើយនាយករដ្ឋមន្ត្រីទាំងពីរជួបបន្ត។ តែទំនាក់ទំនងនៅតានតឹង គ្មានថ្ងៃបើកច្រក។",
   "keyUpdates": [
     {
-      "text": "At Guilin, leaders welcomed China’s role; Thailand said foreign and defense ministers will help prepare future border talks.",
-      "textTh": "ที่กุ้ยหลิน ผู้นำยินดีกับบทบาทจีน ฝ่ายไทยเผยว่าจะให้รมว.ต่างประเทศ-กลาโหมช่วยเตรียมประชุมชายแดน",
-      "textKh": "នៅគួយលីន មេដឹកនាំស្វាគមន៍តួនាទីចិន ថៃថារដ្ឋមន្ត្រីការបរទេស-ការពារជាតិនឹងត្រៀមប្រជុំព្រំដែន។",
+      "text": "At Guilin, leaders backed China’s role, yet the short joint text left out “border” and set no date for border-marking talks.",
+      "textTh": "ที่กุ้ยหลิน ผู้นำหนุนบทบาทจีน แต่แถลงการณ์ร่วมสั้นๆ ไม่เอ่ยคำว่า “ชายแดน” และยังไม่กำหนดวันคุยเขตแดน",
+      "textKh": "នៅគួយលីន មេដឹកនាំគាំទ្រតួនាទីចិន តែអត្ថបទរួមខ្លីមិនមានពាក្យ “ព្រំដែន” និងគ្មានថ្ងៃចរចាបោះបង្គោលព្រំដែន។",
       "evidenceIds": [
         "0fa56ca8c98674752d4d2131f3011e11",
         "ae2bda44ac81b80c59989c6618eae9ea",
         "53fb420ec793c8381d7df0bd2b2e2013",
         "c62f9f5f64253d47cb1d115958bc6d01",
         "a600872787d669090e06bb431d8b3836",
-        "d856b797121e837830d38f3888af76cb"
+        "d856b797121e837830d38f3888af76cb",
+        "85056b3c6a30663420ac41dad81458d9",
+        "a3e013972798cfe2fdad22a0b04b4790"
       ]
     },
     {
@@ -38,7 +40,8 @@
         "8715a62ef3de4e74ca82a41418b8e1d8",
         "8e4ae4f1292db2cd54ffa670bdaa08c7",
         "36637a7bad3702dac349679236708a21",
-        "8930fddc773e43444e6c6bf11ddd8848"
+        "8930fddc773e43444e6c6bf11ddd8848",
+        "49d5035fc52833ae303e8ed5f483b6ac"
       ]
     },
     {
@@ -222,6 +225,9 @@
     "7ffe10733bf1c7bc89a9d1016347e35d",
     "1501200992da2773c14a3eafa7c9590c",
     "25dd17a7cfb24be0f9aa7f01b95292e8",
-    "6f7cc5dd54b52bd7ffcc3ef2504412fa"
+    "6f7cc5dd54b52bd7ffcc3ef2504412fa",
+    "a3e013972798cfe2fdad22a0b04b4790",
+    "85056b3c6a30663420ac41dad81458d9",
+    "2bf7a0ffe549d5527fbcb45566eb19c9"
   ]
 }
